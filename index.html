@@ -100,6 +100,12 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .tw b.bk{background:#fff;border:2px dashed #c9a46a;box-shadow:none}
 .castw{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
 .cc{background:#2b0f0a;color:var(--gold2);border-radius:99px;padding:8px 14px;font-weight:600;font-size:16px;box-shadow:0 3px 0 #000}
+.cvs{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:12px;border:2px solid #e9c98a;touch-action:none}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #c9a46a;cursor:pointer}.sw[aria-pressed=true]{box-shadow:0 0 0 3px #2b0f0a}
+.tl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.tl li{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #ead1a0;border-radius:12px;padding:8px 10px}
+.tl .nm{flex:1;font-weight:700}.tl .n{font:400 22px/1 "Rozha One",serif;color:#a05a00;width:24px}.tl button{width:40px;height:40px;border-radius:10px;border:1px solid #d8b47a;background:#fffaf0;font-size:18px;cursor:pointer}
+.oo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oo button{min-height:72px;border-radius:12px;border:2px solid #d8b47a;background:#fffaf0;color:#2b0f0a;font:700 17px/1.2 "Anek Telugu",sans-serif;padding:10px;cursor:pointer}
+.oo button[aria-pressed=true]{background:var(--gold);border-color:#a05a00}.oo button.win{background:#d9f5e3;border-color:var(--ok)}.oo button.bad{background:#fde2e0;border-color:var(--bad)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -121,6 +127,11 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
  <div class="row"><button class="btn ok" id="recBtn">🎙️ Start recording</button><button class="btn" id="sendBtn" hidden>📤 Send to everyone</button></div>
  <audio id="recPrev" controls hidden style="width:100%;margin-top:10px"></audio><p class="mine" id="recMsg"></p></section>
 <section class="ticket" id="humPlay" hidden><h2>🎧 The hum</h2><p class="hint" id="humWait" style="text-align:left">Waiting for the hum to arrive…</p><audio id="humAudio" controls hidden style="width:100%"></audio></section>
+<section class="ticket" id="drawBox" hidden><h2>Draw it!</h2><canvas id="cv" width="700" height="700" class="cvs"></canvas>
+ <div class="row" style="margin-top:8px" id="pal"></div>
+ <div class="row" style="margin-top:8px"><button class="btn ghost" id="dThin" style="min-height:40px">Thin</button><button class="btn ghost" id="dThick" style="min-height:40px">Thick</button><button class="btn ghost" id="dUndo" style="min-height:40px">↶ Undo</button><button class="btn ghost" id="dClear" style="min-height:40px">Clear</button></div></section>
+<section class="ticket" id="drawView" hidden><h2>🎨 Live drawing</h2><canvas id="cv2" width="700" height="700" class="cvs"></canvas><p class="hint" id="drawWait"></p></section>
+<section class="ticket" id="autoBox" hidden></section>
 <div id="hostBox"></div>
 <div class="board" id="board"></div>
 <p class="note" id="foot">Made for friends' game nights. Room traffic goes through a public relay, so don't type anything private.</p>
@@ -1593,6 +1604,10 @@ const MODES={
  trans:{n:"Title Translator",s:"English titles in Telugu, Telugu titles in English. Name the film!",tm:45},
  song:{n:"Song → Movie",s:"A hit song name. Which film is it from? 45 seconds.",tm:45},
  cast:{n:"Cast Combo",s:"Actors revealed one by one, hero last. Guess early: +5, +4, +3…",tm:0},
+ plot:{n:"Plot Guess",s:"A short story first, then director, heroine and hero. Guess early: +5, +4, +3…",tm:0},
+ timeline:{n:"Movie Timeline",s:"5 films. Put them in release order, oldest first. +1 per correct spot, +3 for perfect.",tm:60},
+ odd:{n:"Odd One Out",s:"4 films: 3 share a director, hero or music director. Tap the odd one. 30 seconds.",tm:30},
+ draw:{n:"Draw the Movie",s:"One player draws a film on their phone, live. Everyone else guesses. 90 seconds.",tm:90},
  hum:{n:"Hum the Tune",s:"One player hums a hit song (no lyrics!) and records it. Everyone else names the film.",tm:0},
  charades:{n:"Dumb Charades",s:"One player acts on video call, only they see the title. 90 seconds.",tm:90},
  geoWorld:{n:"World Wonders",s:"Famous places across the globe. Up to 1000 points by distance.",tm:45,g:"w"},
@@ -1671,8 +1686,8 @@ async function joinGame(c,pref){app.innerHTML=`<section class="ticket"><div clas
  const saved=ls.get("tgn_host_"+c);if(saved){return hostGame(saved)}
  let r;try{r=await connectAny(pref)}catch(e){return home("Couldn't reach the game server. Check your internet and try again.")}
  [cli,bi]=r;code=c;base="tgn/v2/"+code;role="player";location.hash=code+"-"+bi;
- cli.on("message",(t,p)=>{const d=parse(p);if(t===base+"/a"){hum=d;humView(V)}else if(t===base+"/s"){if(d)onState(d)}else if(t===base+"/x/"+me.id){secret=d;render()}});
- cli.subscribe([base+"/s",base+"/x/"+me.id,base+"/a"],{qos:1});
+ cli.on("message",(t,p)=>{const d=parse(p);if(t===base+"/a"){hum=d;humView(V)}else if(t===base+"/d"){drawData=d;drawRender()}else if(t===base+"/s"){if(d)onState(d)}else if(t===base+"/x/"+me.id){secret=d;render()}});
+ cli.subscribe([base+"/s",base+"/x/"+me.id,base+"/a",base+"/d"],{qos:1});
  pub("/p/"+me.id,{name:me.name},true);
  V=null;render()}
 let secret=null;
@@ -1689,7 +1704,7 @@ function onState(s){const newRound=s.round!==lastRound;
 
 // ---------- shared render ----------
 function render(){if(!role)return;board();
- const v=V;geoView(v);humView(v);
+ const v=V;geoView(v);humView(v);drawView(v);autoView(v);
  if(!v){app.innerHTML=`<section class="ticket"><div class="big">Waiting for the host…</div><p class="hint">Room ${esc(code)}. If this takes long, ask the host to open their game.</p></section>`;guessBox.hidden=true;hostPanel();return}
  const isActor=ACT(v.mode)&&v.actor===me.id;
  toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
@@ -1702,8 +1717,9 @@ function render(){if(!role)return;board();
   if(!fanfare){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*140));fanfare=true}
   guessBox.hidden=true;hostPanel();return}
  if(isGeo(v.mode))return renderGeo(v);
+ if(AUTO(v.mode))return renderAuto(v);
  const sh=v.show||{},m=MODES[v.mode];let body="";
- if(v.mode==="ladder"){
+  if(LAD(v.mode)){
   body=`<ul class="clues">${Array.from({length:sh.n||4},(_,i)=>i<sh.clues.length?`<li class="${i>=lastClue?"new":""}"><small>${esc(sh.clues[i][0])} · worth +${5-i}</small><b style="font-size:20px">${esc(sh.clues[i][1])}</b></li>`:`<li class="locked"><small>Clue ${i+1}</small>Locked</li>`).join('')}</ul>`;lastClue=sh.clues.length}
  else if(v.mode==="emoji")body=`<div class="emoji">${esc(sh.e)}</div>`;
  else if(v.mode==="vowel")body=`<div class="big" style="letter-spacing:3px">${esc(sh.nv)}</div>`;
@@ -1712,12 +1728,14 @@ function render(){if(!role)return;board();
  else if(v.mode==="cast"){body=`<p class="hint" style="margin-top:8px">These actors were together in… (hero comes last)</p><ul class="clues">${Array.from({length:sh.n||1},(_,i)=>i<sh.cast.length?`<li class="${i>=lastClue?"new":""}"><small>Actor ${i+1}${i===sh.n-1?" · the hero":""} · worth +${Math.max(1,5-i)}</small><b style="font-size:20px">${esc(sh.cast[i])}</b></li>`:`<li class="locked"><small>Actor ${i+1}</small>Locked</li>`).join('')}</ul>`;lastClue=sh.cast.length}
  else if(v.mode==="scramble")body=`<div class="tiles">${esc(sh.sc).split("   ").map(w=>`<span class="tw">${[...w].map(c=>`<b>${c}</b>`).join("")}</span>`).join("")}</div>`;
  else if(v.mode==="blanks")body=`<div class="tiles">${esc(sh.bl).split("     ").map(w=>`<span class="tw">${w.split(" ").map(c=>`<b class="${c==="_"?"bk":""}">${c==="_"?"":c}</b>`).join("")}</span>`).join("")}</div>`;
+ else if(v.mode==="draw"){const actor=v.players.find(p=>p.id===v.actor);
+  body=isActor&&secret&&secret.round===v.round&&v.phase==="clue"?`<p class="hint">You're drawing! Only you can see this. No letters or numbers ✏️</p><div class="ans">${esc(secret.t)}<small>${secret.words} word${secret.words>1?"s":""} · ${secret.y}</small></div>`:`<div class="big">🎨 ${esc(actor?actor.name:"Someone")} is drawing</div><p class="hint">Watch the drawing below and type the film's name.</p>`}
  else if(v.mode==="hum"){const actor=v.players.find(p=>p.id===v.actor);
   body=isActor&&secret&&secret.round===v.round&&v.phase==="clue"?`<p class="hint">You're humming! Only you can see this. Hum the tune, no lyrics 🤐</p><div class="ans">🎵 ${esc(secret.song)}<small>from ${esc(secret.t)} (${secret.y})</small></div>`:`<div class="big">🎤 ${esc(actor?actor.name:"Someone")} is humming</div><p class="hint">Listen to the hum below and type the film's name.</p>`}
  else{const actor=v.players.find(p=>p.id===v.actor);
   body=isActor&&secret&&secret.round===v.round&&v.phase==="clue"?`<p class="hint">You're acting! Only you can see this. No talking 🤐</p><div class="ans">${esc(secret.t)}<small>${secret.words} word${secret.words>1?"s":""} · ${secret.y}</small></div>`:`<div class="big">🎭 ${esc(actor?actor.name:"Someone")} is acting</div><p class="hint">Watch them on the video call and type your guess.</p>`}
- const info=v.mode==="ladder"||v.mode==="cast"||isActor?"":`<p class="hint">${sh.words} word${sh.words>1?"s":""}${sh.hint?" · "+esc(sh.hint):""}</p>`;
- const pts=v.mode==="ladder"?`Worth ${6-sh.clues.length}`:v.mode==="cast"?`Worth ${Math.max(1,6-sh.cast.length)}`:v.mode==="charades"?"Worth 1":`Worth ${sh.hint?1:2}`;
+ const info=LAD(v.mode)||v.mode==="cast"||isActor?"":`<p class="hint">${sh.words} word${sh.words>1?"s":""}${sh.hint?" · "+esc(sh.hint):""}</p>`;
+ const pts=LAD(v.mode)?`Worth ${6-sh.clues.length}`:v.mode==="cast"?`Worth ${Math.max(1,6-sh.cast.length)}`:v.mode==="charades"?"Worth 1":`Worth ${sh.hint?1:2}`;
  const timer=v.phase==="clue"&&endLocal?`<div class="secs" id="tn"></div>`:v.locked&&v.phase==="clue"?`<div class="secs">Time's up!</div>`:"";
  const ans=v.phase==="reveal"&&v.answer?`<div class="ans">${esc(v.answer.t)}<small>${[v.answer.y,v.answer.l,v.answer.d?"dir. "+v.answer.d:""].filter(Boolean).map(esc).join(" · ")}${v.answer.song?`<br>🎵 Song: ${esc(v.answer.song)}`:""}</small></div>`:"";
  const all=v.phase==="reveal"&&v.answers&&role!=="host"?`<label class="l">Everyone's answers</label><ul class="plist">${v.answers.map(a=>`<li><span><b>${esc(a.name)}${a.id===me.id?" (you)":""}</b>: ${a.text?esc(a.text):"<i>no answer</i>"}</span>${a.c==="yes"?'<span class="tag">✓ correct</span>':a.c==="close"?'<span class="tag c">close</span>':""}</li>`).join('')}</ul>`:"";
@@ -1820,8 +1838,80 @@ async function startRec(){if(!navigator.mediaDevices||!window.MediaRecorder){$('
 $('recBtn').onclick=()=>{if(mrec&&mrec.state==="recording")mrec.stop();else startRec()};
 $('sendBtn').onclick=()=>{if(!recBlob||!V)return;if(recBlob.size>350000){$('recMsg').textContent="Too long, record a shorter hum.";return}
  const fr=new FileReader();fr.onload=()=>{pub("/a",{round:V.round,d:fr.result},true);$('recMsg').textContent="Sent ✓ Everyone can play it now. You can re-record and send again.";beep(700,.06)};fr.readAsDataURL(recBlob)};
+// ---- Movie Timeline / Odd One Out ----
+function makeTimeline(){const used=new Set();const pick=[];const idx=shuf(M.map((m,i)=>i));
+ const buckets=[[0,1989],[1990,1999],[2000,2009],[2010,2017],[2018,9999]];
+ for(const [a,b] of shuf(buckets)){const i=idx.find(i=>M[i].y>=a&&M[i].y<=b&&!used.has(M[i].y));if(i!=null){used.add(M[i].y);pick.push(i)}if(pick.length===5)break}
+ for(const i of idx){if(pick.length>=5)break;if(!used.has(M[i].y)){used.add(M[i].y);pick.push(i)}}
+ const items=shuf(pick).map(i=>({t:M[i].t,y:M[i].y}));const ans=items.map((x,k)=>k).sort((a,b)=>items[a].y-items[b].y);return{items,ans}}
+function makeOdd(){const leadOf=m=>(m.l||"").split(/\s*&\s*|,/)[0].trim();
+ const kinds=[["d","directed by",m=>m.d],["l","starring",leadOf],["m","music by",m=>m.m]];
+ for(let tries=0;tries<40;tries++){const [kk,phr,f]=kinds[Math.floor(Math.random()*kinds.length)];const G={};
+  M.forEach((m,i)=>{const v=f(m);if(v)(G[v]=G[v]||[]).push(i)});const keys=Object.keys(G).filter(k=>G[k].length>=3);if(!keys.length)continue;
+  const key=keys[Math.floor(Math.random()*keys.length)];const three=shuf(G[key]).slice(0,3);const ys=three.map(i=>M[i].y).sort((a,b)=>a-b),mid=ys[1];
+  const cand=shuf(M.map((m,i)=>i)).filter(i=>f(M[i])&&f(M[i])!==key&&!three.includes(i)&&Math.abs(M[i].y-mid)<=8&&M[i].t!==M[three[0]].t);
+  if(!cand.length)continue;const odd=cand[0];const all=shuf([...three,odd]);
+  return{opts:all.map(i=>({t:M[i].t,y:M[i].y})),odd:all.indexOf(odd),why:`The other three are all ${phr} ${key}. ${M[odd].t} is ${phr} ${f(M[odd])}.`}}
+ return makeOdd()}
+function publishAuto(){const z=H.puz,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
+ const show=z?(H.mode==="timeline"?{items:z.items}:{opts:z.opts}):null;
+ const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show,locked:H.locked,actor:null,
+  left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,guessed:Object.keys(H.guesses),
+  answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(H.mode==="timeline"?{ans:z.ans}:{odd:z.odd,why:z.why}):null,lastAward:H.lastAward};
+ pub("/s",s,true);onState(s)}
+function revealAuto(){const z=H.puz;H.phase="reveal";H.locked=true;
+ let firstAt=Infinity;if(H.mode==="odd")for(const id in H.guesses)if(H.guesses[id].k===z.odd)firstAt=Math.min(firstAt,H.guesses[id].at);
+ const res=H.order.filter(id=>H.players[id]).map(id=>{const g=H.guesses[id];let p=0,det="no answer";
+  if(g&&H.mode==="timeline"){const c=g.o.filter((x,k)=>x===z.ans[k]).length;p=c+(c===5?3:0);det=`${c}/5 in the right spot${c===5?" · perfect!":""}`}
+  if(g&&H.mode==="odd"){const ok=g.k===z.odd;p=ok?(g.at===firstAt?3:2):0;det=ok?(g.at===firstAt?"correct · fastest!":"correct"):"picked "+z.opts[g.k].t}
+  H.players[id].score+=p;return{id,name:H.players[id].name,pts:p,det,pick:g?(g.o||g.k):null}});
+ res.sort((a,b)=>b.pts-a.pts);H.autoRes=res;H.lastAward=res.filter(r=>r.pts>0).map(r=>({name:r.name,pts:r.pts}));publish()}
+let autoKey="",tlOrder=[],oddPick=-1,autoSent=null;
+function renderAuto(v){guessBox.hidden=true;const m=MODES[v.mode],sh=v.show||{};
+ const timer=v.phase==="clue"&&endLocal&&!v.locked?`<div class="secs" id="tn"></div>`:v.locked&&v.phase==="clue"?`<div class="secs">Time's up!</div>`:"";
+ let body="";
+ if(v.phase==="reveal"&&v.answer){
+  if(v.mode==="timeline")body=`<label class="l">Correct order</label><ol class="tl">${v.answer.ans.map((k,n)=>`<li><span class="n">${n+1}</span><span class="nm">${esc(sh.items[k].t)}</span><b>${sh.items[k].y}</b></li>`).join("")}</ol>`;
+  else body=`<div class="ans">🎯 ${esc(sh.opts[v.answer.odd].t)}<small>${esc(v.answer.why)}</small></div>`;
+  body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">+${r.pts}</span></li>`).join("")}</ol>`}
+ else body=`<p class="hint" style="margin-top:6px">${v.mode==="timeline"?"Use the arrows below to put the films in release order, oldest at the top.":"Which film doesn't belong with the other three?"}</p>${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${v.phase==="reveal"?"Answer":v.mode==="timeline"?"Up to 8":"+2, fastest +3"}</span></div>${body}</section>`;
+ tickT();hostPanel()}
+function sendAuto(val){if(!V||V.phase!=="clue"||V.locked)return;autoSent=JSON.stringify(val);if(role==="host")hostGuess(me.id,val);else pub("/g/"+me.id,{v:val,round:V.round});beep(700,.06)}
+function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="clue"&&!v.locked);box.hidden=!on;if(!on)return;
+ const key=v.mode+v.round;if(key!==autoKey){autoKey=key;tlOrder=[0,1,2,3,4];oddPick=-1;autoSent=null}
+ const sh=v.show||{};
+ if(v.mode==="timeline"){const sent=autoSent===JSON.stringify(tlOrder);
+  box.innerHTML=`<h2>Oldest → newest</h2><ol class="tl">${tlOrder.map((k,n)=>`<li><span class="n">${n+1}</span><span class="nm">${esc(sh.items[k].t)}</span><button data-up="${n}" aria-label="Move up" ${n===0?"disabled":""}>▲</button><button data-dn="${n}" aria-label="Move down" ${n===4?"disabled":""}>▼</button></li>`).join("")}</ol>
+  <div class="stub"><button class="btn ok wide" id="tlGo" ${sent?"disabled":""}>${sent?"Order locked ✓":autoSent?"Update my order":"Lock in my order"}</button></div>`;
+  box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const n=+b.dataset.up;[tlOrder[n-1],tlOrder[n]]=[tlOrder[n],tlOrder[n-1]];autoView(V)});
+  box.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dn;[tlOrder[n+1],tlOrder[n]]=[tlOrder[n],tlOrder[n+1]];autoView(V)});
+  $('tlGo').onclick=()=>{sendAuto(tlOrder.slice());autoView(V)}}
+ else{box.innerHTML=`<h2>Tap the odd one out</h2><div class="oo">${(sh.opts||[]).map((o,k)=>`<button data-k="${k}" aria-pressed="${oddPick===k}">${esc(o.t)}<br><small style="font-weight:400">${o.y}</small></button>`).join("")}</div><p class="mine">${oddPick>=0?"Locked in. You can change it until time runs out.":""}</p>`;
+  box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{oddPick=+b.dataset.k;sendAuto(oddPick);autoView(V)})}}
+// ---- Draw the Movie ----
+let drawData=null,strokes=[],curStroke=null,dColor="#2b0f0a",dWidth=6,drawRound=-1,sendT=null;
+const DCOL=["#2b0f0a","#e8590c","#1d6fd8","#1f8a4c","#f6a91b","#c2255c","#7b4a1e","#ffffff"];
+function paint(cv,list){const c=cv.getContext("2d"),W=cv.width;c.fillStyle="#fff";c.fillRect(0,0,W,W);c.lineCap="round";c.lineJoin="round";
+ (list||[]).forEach(s=>{const p=s.p;if(!p||p.length<2)return;c.strokeStyle=s.c;c.lineWidth=s.w*W/700;c.beginPath();c.moveTo(p[0]*W/1000,p[1]*W/1000);
+  if(p.length===2)c.lineTo(p[0]*W/1000+.1,p[1]*W/1000);for(let i=2;i<p.length;i+=2)c.lineTo(p[i]*W/1000,p[i+1]*W/1000);c.stroke()})}
+function sendDraw(){clearTimeout(sendT);sendT=setTimeout(()=>{if(V)pub("/d",{round:V.round,s:strokes},true)},250)}
+function drawView(v){const on=!!(v&&v.mode==="draw"&&(v.phase==="clue"||v.phase==="reveal")),mine=on&&v.actor===me.id&&v.phase==="clue";
+ $('drawBox').hidden=!mine;$('drawView').hidden=!(on&&!mine);
+ if(mine&&drawRound!==v.round){drawRound=v.round;strokes=[];paint($('cv'),strokes)}
+ drawRender()}
+function drawRender(){if($('drawView').hidden||!V)return;const ok=drawData&&drawData.round===V.round;paint($('cv2'),ok?drawData.s:[]);
+ const ac=V.players.find(p=>p.id===V.actor);$('drawWait').textContent=ok&&drawData.s.length?"":"Waiting for "+(ac?ac.name:"the artist")+" to start drawing…"}
+{const cv=$('cv');const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000),Math.round((e.clientY-r.top)/r.height*1000)]};
+ cv.addEventListener("pointerdown",e=>{if(!V||V.phase!=="clue"||V.locked)return;e.preventDefault();cv.setPointerCapture(e.pointerId);curStroke={c:dColor,w:dWidth,p:pos(e)};strokes.push(curStroke);paint(cv,strokes);sendDraw()});
+ cv.addEventListener("pointermove",e=>{if(!curStroke)return;e.preventDefault();const [x,y]=pos(e),p=curStroke.p;if(Math.abs(x-p[p.length-2])+Math.abs(y-p[p.length-1])<4)return;p.push(x,y);paint(cv,strokes);sendDraw()});
+ const end=()=>{if(curStroke){curStroke=null;sendDraw()}};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+ $('pal').innerHTML=DCOL.map(c=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===dColor}"></button>`).join("");
+ $('pal').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{dColor=b.dataset.c;$('pal').querySelectorAll('[data-c]').forEach(x=>x.setAttribute("aria-pressed",x===b))});
+ $('dThin').onclick=()=>{dWidth=6};$('dThick').onclick=()=>{dWidth=18};
+ $('dUndo').onclick=()=>{strokes.pop();paint(cv,strokes);sendDraw()};$('dClear').onclick=()=>{strokes=[];paint(cv,strokes);sendDraw()};paint(cv,[])}
 function board(){const v=V;if(!v||v.phase==="lobby"){boardEl.innerHTML="";return}
- boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":"<i>🎭</i>"):""}</div>`).join('')}
+ boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":v.mode==="draw"?"<i>🎨</i>":"<i>🎭</i>"):""}</div>`).join('')}
 function tickT(){const n=$('tn');if(!n||!endLocal)return;const l=Math.max(0,Math.ceil((endLocal-Date.now())/1000));n.textContent=l+"s";if(l<=5&&l>0&&n.dataset.l!=l){n.dataset.l=l;beep(880,.06)}}
 setInterval(tickT,250);
 
@@ -1832,26 +1922,30 @@ async function hostGame(saved){app.innerHTML=`<section class="ticket"><div class
  H=saved||{code:rid(5).toUpperCase(),game:"movie",mode:"ladder",era:"all",films:10,phase:"lobby",players:{},order:[],round:0,total:0,deck:[],cur:-1,clue:1,hint:false,locked:false,endAt:0,actor:null,guesses:{},sel:{},lastAward:null};
  H.bi=bi;if(!H.game)H.game="movie";code=H.code;base="tgn/v2/"+code;location.hash=code+"-"+bi;
  addPlayer(me.id,me.name);
- cli.on("message",(t,p)=>{const d=parse(p),k=t.slice(base.length);if(k==="/a"){hum=d;humView(V);return}
+ cli.on("message",(t,p)=>{const d=parse(p),k=t.slice(base.length);if(k==="/a"){hum=d;humView(V);return}if(k==="/d"){if(!(V&&V.actor===me.id))drawData=d;drawRender();return}
   if(k.startsWith("/p/")){const id=k.slice(3);if(d&&d.name)addPlayer(id,String(d.name).slice(0,16));}
   else if(k.startsWith("/g/")){const id=k.slice(3);if(!d||d.round!==H.round)return;
    if(isGeo(H.mode)){const la=+d.lat,lo=+d.lng;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180)hostGuess(id,{lat:la,lng:lo})}
+   else if(AUTO(H.mode))hostGuess(id,d.v);
    else hostGuess(id,String(d.text||"").slice(0,60))}});
- cli.subscribe([base+"/p/+",base+"/g/+",base+"/a"],{qos:1});
+ cli.subscribe([base+"/p/+",base+"/g/+",base+"/a",base+"/d"],{qos:1});
  publish()}
 function addPlayer(id,name){const ex=H.players[id];if(ex&&ex.name===name)return;H.players[id]={name,score:ex?ex.score:0};if(!H.order.includes(id))H.order.push(id);publish()}
-function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||!text)return;
+function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||text==null||text==="")return;
  if(isGeo(H.mode)){if(typeof text!=="object")return;H.guesses[id]={lat:text.lat,lng:text.lng};return publish()}
+ if(AUTO(H.mode)){const v=text;if(H.mode==="timeline"){if(!Array.isArray(v)||v.length!==5||new Set(v).size!==5||v.some(x=>!(x>=0&&x<5)))return;H.guesses[id]={o:v.map(Number),at:Date.now()}}
+  else{const k=+v;if(!(k>=0&&k<4))return;H.guesses[id]={k,at:Date.now()}}return publish()}
  if(typeof text!=="string")return;H.guesses[id]={text,clue:H.clue,hint:H.hint};publish()}
-const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG};const ACT=m=>m==="charades"||m==="hum";const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
-function ladderClues(m){return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
-function clueTotal(){const m=movie();return H.mode==="ladder"?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
-function pts(id){const g=H.guesses[id];if(H.mode==="ladder"||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
+const PL=LD.map(x=>({...x,p:(M.find(m=>m.t===x.t&&m.y===x.y)||{}).p})).filter(x=>x.p);
+const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m==="charades"||m==="hum"||m==="draw";const LAD=m=>m==="ladder"||m==="plot";const AUTO=m=>m==="timeline"||m==="odd";const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
+function ladderClues(m){if(H&&H.mode==="plot")return [["Story",m.p],["Director",m.d],["Heroine",m.heroine],["Hero",m.hero]];return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
+function clueTotal(){const m=movie();return LAD(H.mode)?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
+function pts(id){const g=H.guesses[id];if(LAD(H.mode)||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
 function publish(){if(!H)return;ls.set("tgn_host_"+H.code,H);
- if(isGeo(H.mode))return publishGeo();
+ if(isGeo(H.mode))return publishGeo();if(AUTO(H.mode))return publishAuto();
  const m=H.cur>=0?movie():null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  let show=null;
- if(m){if(H.mode==="ladder"){const c=ladderClues(m);show={clues:c.slice(0,H.clue),n:c.length}}
+ if(m){if(LAD(H.mode)){const c=ladderClues(m);show={clues:c.slice(0,H.clue),n:c.length}}
   else if(H.mode==="cast"){const c=m.cast.slice().reverse();show={cast:c.slice(0,H.clue),n:c.length,words:words(m.t),hint:""}}
   else{show={words:words(m.t),hint:H.hint?m.y+" · "+m.l:""};if(H.mode==="emoji")show.e=m.e;if(H.mode==="vowel")show.nv=novowel(m.t);
    if(H.mode==="scramble"){show.sc=scrambleTitle(m.t,H.seed);if(H.hint)show.hint="Starts with "+m.t[0].toUpperCase()+" · "+m.y+" · "+m.l}
@@ -1869,7 +1963,7 @@ function publishGeo(){const g=H.cur>=0?P[H.cur]:null,players=H.order.filter(id=>
   answers:H.phase==="reveal"?H.geoRes||[]:null,answer:H.phase==="reveal"&&g?{n:g.n,loc:g.loc,lat:g.lat,lng:g.lng}:null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 setInterval(()=>{if(H&&H.phase==="clue"&&H.endAt&&!H.locked&&Date.now()>=H.endAt){H.locked=true;beep(220,.5);publish()}},500);
-function startGame(){if(isGeo(H.mode))return startGeo();if(SETS[H.mode])return startSet();const[,a,b]=ERAS[H.era];
+function startGame(){if(isGeo(H.mode))return startGeo();if(AUTO(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(SETS[H.mode])return startSet();const[,a,b]=ERAS[H.era];
  const pool=M.map((m,i)=>i).filter(i=>M[i].y>=a&&M[i].y<=b&&(H.mode!=="vowel"||novowel(M[i].t)!==M[i].t.toUpperCase())&&(H.mode!=="scramble"||canScramble(M[i].t)));
  const key=m=>m.t+"|"+m.y;let used=new Set(ls.get("tgn_used2",[]));let fresh=pool.filter(i=>!used.has(key(M[i])));
  if(fresh.length<H.films){used=new Set();fresh=pool;ls.set("tgn_used2",[])}
@@ -1889,22 +1983,23 @@ function startGeo(){const g=MODES[H.mode].g;const pool=P.map((p,i)=>i).filter(i=
  H.deck=shuf(fresh);H.total=Math.min(H.films,fresh.length);H.round=0;H.lastAward=null;H.geoRes=null;
  for(const id in H.players)H.players[id].score=0;nextFilm()}
 function nextFilm(){if(H.round>=H.total){H.phase="end";H.cur=-1;return publish()}
+ if(AUTO(H.mode)){H.round++;H.puz=H.mode==="timeline"?makeTimeline():makeOdd();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
  if(isGeo(H.mode)){H.round++;H.cur=H.deck.pop();{const u=ls.get("tgn_used_geo",[]);u.push(P[H.cur].n);ls.set("tgn_used_geo",u)}
   H.locked=false;H.guesses={};H.geoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
  H.round++;H.cur=H.deck.pop();H.seed=1+Math.floor(Math.random()*200000);{const m=movie();if(SETS[H.mode]){const uk="tgn_used_"+H.mode,u=ls.get(uk,[]);u.push((m.song||m.c||"")+"|"+m.t);ls.set(uk,u)}else{const u=ls.get("tgn_used2",[]);u.push(m.t+"|"+m.y);ls.set("tgn_used2",u)}}H.clue=1;H.hint=false;H.locked=false;H.guesses={};H.sel={};H.phase="clue";
  const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;
  if(ACT(H.mode)){const ids=H.order.filter(id=>H.players[id]);H.actor=ids[(H.round-1)%ids.length];const m=movie();
-  const sec={round:H.round,t:m.t,y:m.y,words:words(m.t),song:m.song||""};pub("/x/"+H.actor,sec,true);if(H.actor===me.id)secret=sec;if(H.mode==="hum")pub("/a",null,true)}
+  const sec={round:H.round,t:m.t,y:m.y,words:words(m.t),song:m.song||""};pub("/x/"+H.actor,sec,true);if(H.actor===me.id)secret=sec;if(H.mode==="hum")pub("/a",null,true);if(H.mode==="draw")pub("/d",null,true)}
  else H.actor=null;
  publish()}
-function reveal(){if(isGeo(H.mode)){const g=P[H.cur];H.phase="reveal";H.locked=true;
+function reveal(){if(AUTO(H.mode))return revealAuto();if(isGeo(H.mode)){const g=P[H.cur];H.phase="reveal";H.locked=true;
   const res=H.order.filter(id=>H.players[id]).map(id=>{const q=H.guesses[id];if(!q)return{id,name:H.players[id].name,km:null,pts:0};
    const k=km(q.lat,q.lng,g.lat,g.lng),p=geoPts(k,H.mode,g.r);H.players[id].score+=p;return{id,name:H.players[id].name,lat:q.lat,lng:q.lng,km:Math.round(k*10)/10,pts:p}});
   res.sort((a,b)=>(a.km==null)-(b.km==null)||a.km-b.km);H.geoRes=res;H.lastAward=res.filter(r=>r.pts>0).slice(0,3).map(r=>({name:r.name,pts:r.pts}));return publish()}
  H.phase="reveal";H.locked=true;H.sel={};const m=movie();
  for(const id in H.guesses)if(check(H.guesses[id].text,m.t)==="yes")H.sel[id]=true;publish()}
 function award(){const out=[];for(const id in H.sel)if(H.sel[id]&&H.players[id]){const p=pts(id);H.players[id].score+=p;out.push({name:H.players[id].name,pts:p})}
- if(ACT(H.mode)&&out.length&&H.players[H.actor]&&!H.sel[H.actor]){H.players[H.actor].score+=1;out.push({name:H.players[H.actor].name+(H.mode==="hum"?" (humming)":" (acting)"),pts:1})}
+ if(ACT(H.mode)&&out.length&&H.players[H.actor]&&!H.sel[H.actor]){H.players[H.actor].score+=1;out.push({name:H.players[H.actor].name+(H.mode==="hum"?" (humming)":H.mode==="draw"?" (drawing)":" (acting)"),pts:1})}
  H.lastAward=out.length?out:null;if(ACT(H.mode))pub("/x/"+H.actor,null,true);nextFilm()}
 
 function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
@@ -1930,18 +2025,18 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
  if(H.phase==="end"){hostBox.innerHTML=`<section class="ticket"><div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="lob">Back to lobby</button></div></section>`;
   $('again').onclick=startGame;$('lob').onclick=()=>{H.phase="lobby";H.lastAward=null;publish()};return}
  const ids=H.order.filter(id=>H.players[id]);
- if(isGeo(H.mode)){
+ if(isGeo(H.mode)||AUTO(H.mode)){const geo=isGeo(H.mode);
   if(H.phase==="clue"){const done=ids.filter(id=>H.guesses[id]),wait=ids.filter(id=>!H.guesses[id]);
    hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><div class="row"><button class="btn ok" id="rv">Show answer</button><button class="btn ghost" id="end">End game</button></div>
-   <p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${ids.length} pinned.</b>${done.length===ids.length&&ids.length?" Everyone's in, show the answer!":""}</p>
-   <ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">pinned</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul></section>`;
+   <p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${ids.length} ${geo?"pinned":"answered"}.</b>${done.length===ids.length&&ids.length?" Everyone's in, show the answer!":""}</p>
+   <ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">${geo?"pinned":"answered"}</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul></section>`;
    $('rv').onclick=reveal;$('end').onclick=()=>{H.phase="end";publish()};return}
-  hostBox.innerHTML=`<section class="ticket"><p class="hint" style="text-align:left;margin-top:0">Points are given automatically by distance.</p><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":"Next place"}</button></section>`;
+  hostBox.innerHTML=`<section class="ticket"><p class="hint" style="text-align:left;margin-top:0">Points are given automatically${geo?" by distance":""}.</p><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":geo?"Next place":"Next round"}</button></section>`;
   $('nx').onclick=nextFilm;return}
  const m=movie();
  if(H.phase==="clue"){const n=Object.keys(H.guesses).length;
   hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><div class="row">
-  ${(H.mode==="ladder"||H.mode==="cast")&&H.clue<clueTotal()?`<button class="btn" id="more">${H.mode==="cast"?"Next actor":"Next clue"}</button>`:""}
+  ${(LAD(H.mode)||H.mode==="cast")&&H.clue<clueTotal()?`<button class="btn" id="more">${H.mode==="cast"?"Next actor":"Next clue"}</button>`:""}
   ${["emoji","vowel","scramble","blanks","trans","song"].includes(H.mode)&&!H.hint?`<button class="btn ghost" id="hi">Give hint</button>`:""}
   <button class="btn ok" id="rv">Show answer</button></div>
   ${(()=>{const el=ids.filter(id=>!(ACT(H.mode)&&id===H.actor)),done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
