@@ -117,6 +117,10 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 </section>
 <section class="ticket" id="geoBox" hidden><div id="map" aria-label="World map, tap to drop your pin"></div>
  <div class="row" id="geoCtl"><button class="btn ok wide" id="lock" disabled>Tap the map to drop your pin</button></div><div class="row"><button class="btn ghost" id="tsw" style="min-height:40px;font-size:15px">🗺️ Satellite view</button></div><p class="mine" id="geoMine"></p></section>
+<section class="ticket" id="humRec" hidden><h2>Record your hum</h2><p class="hint" style="text-align:left">Up to 15 seconds. Just the tune, no words!</p>
+ <div class="row"><button class="btn ok" id="recBtn">🎙️ Start recording</button><button class="btn" id="sendBtn" hidden>📤 Send to everyone</button></div>
+ <audio id="recPrev" controls hidden style="width:100%;margin-top:10px"></audio><p class="mine" id="recMsg"></p></section>
+<section class="ticket" id="humPlay" hidden><h2>🎧 The hum</h2><p class="hint" id="humWait" style="text-align:left">Waiting for the hum to arrive…</p><audio id="humAudio" controls hidden style="width:100%"></audio></section>
 <div id="hostBox"></div>
 <div class="board" id="board"></div>
 <p class="note" id="foot">Made for friends' game nights. Room traffic goes through a public relay, so don't type anything private.</p>
@@ -1589,6 +1593,7 @@ const MODES={
  trans:{n:"Title Translator",s:"English titles in Telugu, Telugu titles in English. Name the film!",tm:45},
  song:{n:"Song → Movie",s:"A hit song name. Which film is it from? 45 seconds.",tm:45},
  cast:{n:"Cast Combo",s:"Actors revealed one by one, hero last. Guess early: +5, +4, +3…",tm:0},
+ hum:{n:"Hum the Tune",s:"One player hums a hit song (no lyrics!) and records it. Everyone else names the film.",tm:0},
  charades:{n:"Dumb Charades",s:"One player acts on video call, only they see the title. 90 seconds.",tm:90},
  geoWorld:{n:"World Wonders",s:"Famous places across the globe. Up to 1000 points by distance.",tm:45,g:"w"},
  geoIndia:{n:"Incredible India",s:"Monuments and places across India.",tm:45,g:"in"},
@@ -1666,8 +1671,8 @@ async function joinGame(c,pref){app.innerHTML=`<section class="ticket"><div clas
  const saved=ls.get("tgn_host_"+c);if(saved){return hostGame(saved)}
  let r;try{r=await connectAny(pref)}catch(e){return home("Couldn't reach the game server. Check your internet and try again.")}
  [cli,bi]=r;code=c;base="tgn/v2/"+code;role="player";location.hash=code+"-"+bi;
- cli.on("message",(t,p)=>{const d=parse(p);if(t===base+"/s"){if(d)onState(d)}else if(t===base+"/x/"+me.id){secret=d;render()}});
- cli.subscribe([base+"/s",base+"/x/"+me.id],{qos:1});
+ cli.on("message",(t,p)=>{const d=parse(p);if(t===base+"/a"){hum=d;humView(V)}else if(t===base+"/s"){if(d)onState(d)}else if(t===base+"/x/"+me.id){secret=d;render()}});
+ cli.subscribe([base+"/s",base+"/x/"+me.id,base+"/a"],{qos:1});
  pub("/p/"+me.id,{name:me.name},true);
  V=null;render()}
 let secret=null;
@@ -1684,9 +1689,9 @@ function onState(s){const newRound=s.round!==lastRound;
 
 // ---------- shared render ----------
 function render(){if(!role)return;board();
- const v=V;geoView(v);
+ const v=V;geoView(v);humView(v);
  if(!v){app.innerHTML=`<section class="ticket"><div class="big">Waiting for the host…</div><p class="hint">Room ${esc(code)}. If this takes long, ask the host to open their game.</p></section>`;guessBox.hidden=true;hostPanel();return}
- const isActor=v.mode==="charades"&&v.actor===me.id;
+ const isActor=ACT(v.mode)&&v.actor===me.id;
  toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
  if(v.phase==="lobby"){const inIt=v.players.some(p=>p.id===me.id);
   app.innerHTML=role==="host"?"":`<section class="ticket"><h2>${inIt?"You're in! 🎟️":"Joining…"}</h2><p class="hint" style="text-align:left">Waiting for the host to start. ${v.players.length} player${v.players.length===1?"":"s"} here.</p>
@@ -1707,14 +1712,16 @@ function render(){if(!role)return;board();
  else if(v.mode==="cast"){body=`<p class="hint" style="margin-top:8px">These actors were together in… (hero comes last)</p><ul class="clues">${Array.from({length:sh.n||1},(_,i)=>i<sh.cast.length?`<li class="${i>=lastClue?"new":""}"><small>Actor ${i+1}${i===sh.n-1?" · the hero":""} · worth +${Math.max(1,5-i)}</small><b style="font-size:20px">${esc(sh.cast[i])}</b></li>`:`<li class="locked"><small>Actor ${i+1}</small>Locked</li>`).join('')}</ul>`;lastClue=sh.cast.length}
  else if(v.mode==="scramble")body=`<div class="tiles">${esc(sh.sc).split("   ").map(w=>`<span class="tw">${[...w].map(c=>`<b>${c}</b>`).join("")}</span>`).join("")}</div>`;
  else if(v.mode==="blanks")body=`<div class="tiles">${esc(sh.bl).split("     ").map(w=>`<span class="tw">${w.split(" ").map(c=>`<b class="${c==="_"?"bk":""}">${c==="_"?"":c}</b>`).join("")}</span>`).join("")}</div>`;
+ else if(v.mode==="hum"){const actor=v.players.find(p=>p.id===v.actor);
+  body=isActor&&secret&&secret.round===v.round&&v.phase==="clue"?`<p class="hint">You're humming! Only you can see this. Hum the tune, no lyrics 🤐</p><div class="ans">🎵 ${esc(secret.song)}<small>from ${esc(secret.t)} (${secret.y})</small></div>`:`<div class="big">🎤 ${esc(actor?actor.name:"Someone")} is humming</div><p class="hint">Listen to the hum below and type the film's name.</p>`}
  else{const actor=v.players.find(p=>p.id===v.actor);
   body=isActor&&secret&&secret.round===v.round&&v.phase==="clue"?`<p class="hint">You're acting! Only you can see this. No talking 🤐</p><div class="ans">${esc(secret.t)}<small>${secret.words} word${secret.words>1?"s":""} · ${secret.y}</small></div>`:`<div class="big">🎭 ${esc(actor?actor.name:"Someone")} is acting</div><p class="hint">Watch them on the video call and type your guess.</p>`}
  const info=v.mode==="ladder"||v.mode==="cast"||isActor?"":`<p class="hint">${sh.words} word${sh.words>1?"s":""}${sh.hint?" · "+esc(sh.hint):""}</p>`;
  const pts=v.mode==="ladder"?`Worth ${6-sh.clues.length}`:v.mode==="cast"?`Worth ${Math.max(1,6-sh.cast.length)}`:v.mode==="charades"?"Worth 1":`Worth ${sh.hint?1:2}`;
  const timer=v.phase==="clue"&&endLocal?`<div class="secs" id="tn"></div>`:v.locked&&v.phase==="clue"?`<div class="secs">Time's up!</div>`:"";
- const ans=v.phase==="reveal"&&v.answer?`<div class="ans">${esc(v.answer.t)}<small>${[v.answer.y,v.answer.l,v.answer.d?"dir. "+v.answer.d:""].filter(Boolean).map(esc).join(" · ")}</small></div>`:"";
+ const ans=v.phase==="reveal"&&v.answer?`<div class="ans">${esc(v.answer.t)}<small>${[v.answer.y,v.answer.l,v.answer.d?"dir. "+v.answer.d:""].filter(Boolean).map(esc).join(" · ")}${v.answer.song?`<br>🎵 Song: ${esc(v.answer.song)}`:""}</small></div>`:"";
  const all=v.phase==="reveal"&&v.answers&&role!=="host"?`<label class="l">Everyone's answers</label><ul class="plist">${v.answers.map(a=>`<li><span><b>${esc(a.name)}${a.id===me.id?" (you)":""}</b>: ${a.text?esc(a.text):"<i>no answer</i>"}</span>${a.c==="yes"?'<span class="tag">✓ correct</span>':a.c==="close"?'<span class="tag c">close</span>':""}</li>`).join('')}</ul>`:"";
- const status=v.phase==="reveal"?(role==="host"?"":`${all}<p class="hint" style="margin-top:10px">Host is confirming the points…</p>`):`<p class="hint" style="margin-top:8px">${v.guessed.length} of ${v.players.length-(v.mode==="charades"?1:0)} answered</p>`;
+ const status=v.phase==="reveal"?(role==="host"?"":`${all}<p class="hint" style="margin-top:10px">Host is confirming the points…</p>`):`<p class="hint" style="margin-top:8px">${v.guessed.length} of ${v.players.length-(ACT(v.mode)?1:0)} answered</p>`;
  app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Film ${v.round}/${v.total}</span><span>${v.phase==="reveal"?"Answer":pts}</span></div>${body}${info}${timer}${ans}${status}</section>`;
  guessBox.hidden=!(v.phase==="clue"&&!v.locked&&!isActor);
  if(guessBox.hidden===false&&myGuess)$('mine').textContent="Your answer: "+myGuess+" (send again to change)";
@@ -1792,8 +1799,29 @@ function geoView(v){const box=$('geoBox'),show=!!(v&&isGeo(v.mode)&&(v.phase==="
   L.polyline([[r.lat,r.lng],[a.lat,a.lng]],{color:c,weight:2,dashArray:"6 6"}).addTo(lyr);
   L.circleMarker([r.lat,r.lng],{radius:8,color:"#fff",weight:2,fillColor:c,fillOpacity:1}).addTo(lyr).bindTooltip(r.name+(r.id===me.id?" (you)":"")+" · "+fmtKm(r.km),{permanent:true,direction:"right",offset:[8,0],className:"tt"})});
  setTimeout(()=>{map.invalidateSize();if(pts.length>1)map.fitBounds(pts,{padding:[40,40],maxZoom:9});else map.setView(pts[0],5)},80)}
+let hum=null,mrec=null,chunks=[],recBlob=null,recTimer=null,recRound=-1;
+function humView(v){const on=!!(v&&v.mode==="hum"&&(v.phase==="clue"||v.phase==="reveal"));const me1=on&&v.actor===me.id;
+ $('humRec').hidden=!(me1&&v.phase==="clue");
+ if(me1&&recRound!==v.round){recRound=v.round;recBlob=null;$('recPrev').hidden=true;$('sendBtn').hidden=true;$('recMsg').textContent="";$('recBtn').textContent="🎙️ Start recording"}
+ const pl=$('humPlay');pl.hidden=!(on&&!(me1&&v.phase==="clue"));if(pl.hidden)return;
+ const a=$('humAudio'),ok=hum&&hum.round===v.round&&hum.d;
+ if(ok){if(a.dataset.r!==String(v.round)){a.src=hum.d;a.dataset.r=v.round}a.hidden=false;$('humWait').textContent="Tap play. You can replay it as many times as you like."}
+ else{a.hidden=true;a.removeAttribute("src");a.dataset.r="";const ac=v.players.find(p=>p.id===v.actor);$('humWait').textContent="Waiting for "+(ac?ac.name:"the hummer")+" to record their hum…"}}
+async function startRec(){if(!navigator.mediaDevices||!window.MediaRecorder){$('recMsg').textContent="This browser can't record audio. Try Chrome.";return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mt=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported(x))||"";
+  mrec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});chunks=[];
+  mrec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mrec.onstop=()=>{st.getTracks().forEach(x=>x.stop());clearTimeout(recTimer);recBlob=new Blob(chunks,{type:mrec.mimeType||mt||"audio/webm"});
+   const pv=$('recPrev');pv.src=URL.createObjectURL(recBlob);pv.hidden=false;$('sendBtn').hidden=false;$('recBtn').textContent="🔁 Record again";
+   $('recMsg').textContent="Listen back, then send it. Size "+Math.round(recBlob.size/1024)+" KB."};
+  mrec.start();$('recBtn').textContent="⏹️ Stop";$('recMsg').textContent="Recording… hum now! (stops by itself at 15s)";recTimer=setTimeout(()=>{if(mrec&&mrec.state==="recording")mrec.stop()},15000)}
+ catch(e){$('recMsg').textContent="Microphone blocked. Allow mic access for this site in your browser settings."}}
+$('recBtn').onclick=()=>{if(mrec&&mrec.state==="recording")mrec.stop();else startRec()};
+$('sendBtn').onclick=()=>{if(!recBlob||!V)return;if(recBlob.size>350000){$('recMsg').textContent="Too long, record a shorter hum.";return}
+ const fr=new FileReader();fr.onload=()=>{pub("/a",{round:V.round,d:fr.result},true);$('recMsg').textContent="Sent ✓ Everyone can play it now. You can re-record and send again.";beep(700,.06)};fr.readAsDataURL(recBlob)};
 function board(){const v=V;if(!v||v.phase==="lobby"){boardEl.innerHTML="";return}
- boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":v.mode==="charades"&&v.actor===p.id?"<i>🎭</i>":""}</div>`).join('')}
+ boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":"<i>🎭</i>"):""}</div>`).join('')}
 function tickT(){const n=$('tn');if(!n||!endLocal)return;const l=Math.max(0,Math.ceil((endLocal-Date.now())/1000));n.textContent=l+"s";if(l<=5&&l>0&&n.dataset.l!=l){n.dataset.l=l;beep(880,.06)}}
 setInterval(tickT,250);
 
@@ -1804,18 +1832,18 @@ async function hostGame(saved){app.innerHTML=`<section class="ticket"><div class
  H=saved||{code:rid(5).toUpperCase(),game:"movie",mode:"ladder",era:"all",films:10,phase:"lobby",players:{},order:[],round:0,total:0,deck:[],cur:-1,clue:1,hint:false,locked:false,endAt:0,actor:null,guesses:{},sel:{},lastAward:null};
  H.bi=bi;if(!H.game)H.game="movie";code=H.code;base="tgn/v2/"+code;location.hash=code+"-"+bi;
  addPlayer(me.id,me.name);
- cli.on("message",(t,p)=>{const d=parse(p),k=t.slice(base.length);
+ cli.on("message",(t,p)=>{const d=parse(p),k=t.slice(base.length);if(k==="/a"){hum=d;humView(V);return}
   if(k.startsWith("/p/")){const id=k.slice(3);if(d&&d.name)addPlayer(id,String(d.name).slice(0,16));}
   else if(k.startsWith("/g/")){const id=k.slice(3);if(!d||d.round!==H.round)return;
    if(isGeo(H.mode)){const la=+d.lat,lo=+d.lng;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180)hostGuess(id,{lat:la,lng:lo})}
    else hostGuess(id,String(d.text||"").slice(0,60))}});
- cli.subscribe([base+"/p/+",base+"/g/+"],{qos:1});
+ cli.subscribe([base+"/p/+",base+"/g/+",base+"/a"],{qos:1});
  publish()}
 function addPlayer(id,name){const ex=H.players[id];if(ex&&ex.name===name)return;H.players[id]={name,score:ex?ex.score:0};if(!H.order.includes(id))H.order.push(id);publish()}
-function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(H.mode==="charades"&&id===H.actor)||!text)return;
+function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||!text)return;
  if(isGeo(H.mode)){if(typeof text!=="object")return;H.guesses[id]={lat:text.lat,lng:text.lng};return publish()}
  if(typeof text!=="string")return;H.guesses[id]={text,clue:H.clue,hint:H.hint};publish()}
-const SETS={trans:TT,song:SG,cast:CC,ladder:LD};const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
+const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG};const ACT=m=>m==="charades"||m==="hum";const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
 function ladderClues(m){return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
 function clueTotal(){const m=movie();return H.mode==="ladder"?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
 function pts(id){const g=H.guesses[id];if(H.mode==="ladder"||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
@@ -1833,7 +1861,7 @@ function publish(){if(!H)return;ls.set("tgn_host_"+H.code,H);
 }}
  const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show,locked:H.locked,actor:H.actor,
   left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,
-  guessed:Object.keys(H.guesses),answers:H.phase==="reveal"&&m?players.filter(p=>!(H.mode==="charades"&&p.id===H.actor)).map(p=>{const g=H.guesses[p.id];return{id:p.id,name:p.name,text:g?g.text:"",c:g?check(g.text,m.t):"",pts:pts(p.id)}}):null,answer:H.phase==="reveal"&&m?{t:m.t,y:m.y,l:m.l,d:m.d}:null,lastAward:H.lastAward};
+  guessed:Object.keys(H.guesses),answers:H.phase==="reveal"&&m?players.filter(p=>!(ACT(H.mode)&&p.id===H.actor)).map(p=>{const g=H.guesses[p.id];return{id:p.id,name:p.name,text:g?g.text:"",c:g?check(g.text,m.t):"",pts:pts(p.id)}}):null,answer:H.phase==="reveal"&&m?{t:m.t,y:m.y,l:m.l,d:m.d,song:m.song||""}:null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 function publishGeo(){const g=H.cur>=0?P[H.cur]:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show:g?{n:g.n,e:g.e,w:g.w}:null,locked:H.locked,actor:null,
@@ -1865,8 +1893,8 @@ function nextFilm(){if(H.round>=H.total){H.phase="end";H.cur=-1;return publish()
   H.locked=false;H.guesses={};H.geoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
  H.round++;H.cur=H.deck.pop();H.seed=1+Math.floor(Math.random()*200000);{const m=movie();if(SETS[H.mode]){const uk="tgn_used_"+H.mode,u=ls.get(uk,[]);u.push((m.song||m.c||"")+"|"+m.t);ls.set(uk,u)}else{const u=ls.get("tgn_used2",[]);u.push(m.t+"|"+m.y);ls.set("tgn_used2",u)}}H.clue=1;H.hint=false;H.locked=false;H.guesses={};H.sel={};H.phase="clue";
  const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;
- if(H.mode==="charades"){const ids=H.order.filter(id=>H.players[id]);H.actor=ids[(H.round-1)%ids.length];const m=movie();
-  pub("/x/"+H.actor,{round:H.round,t:m.t,y:m.y,words:words(m.t)},true);if(H.actor===me.id)secret={round:H.round,t:m.t,y:m.y,words:words(m.t)}}
+ if(ACT(H.mode)){const ids=H.order.filter(id=>H.players[id]);H.actor=ids[(H.round-1)%ids.length];const m=movie();
+  const sec={round:H.round,t:m.t,y:m.y,words:words(m.t),song:m.song||""};pub("/x/"+H.actor,sec,true);if(H.actor===me.id)secret=sec;if(H.mode==="hum")pub("/a",null,true)}
  else H.actor=null;
  publish()}
 function reveal(){if(isGeo(H.mode)){const g=P[H.cur];H.phase="reveal";H.locked=true;
@@ -1876,8 +1904,8 @@ function reveal(){if(isGeo(H.mode)){const g=P[H.cur];H.phase="reveal";H.locked=t
  H.phase="reveal";H.locked=true;H.sel={};const m=movie();
  for(const id in H.guesses)if(check(H.guesses[id].text,m.t)==="yes")H.sel[id]=true;publish()}
 function award(){const out=[];for(const id in H.sel)if(H.sel[id]&&H.players[id]){const p=pts(id);H.players[id].score+=p;out.push({name:H.players[id].name,pts:p})}
- if(H.mode==="charades"&&out.length&&H.players[H.actor]&&!H.sel[H.actor]){H.players[H.actor].score+=1;out.push({name:H.players[H.actor].name+" (acting)",pts:1})}
- H.lastAward=out.length?out:null;if(H.mode==="charades")pub("/x/"+H.actor,null,true);nextFilm()}
+ if(ACT(H.mode)&&out.length&&H.players[H.actor]&&!H.sel[H.actor]){H.players[H.actor].score+=1;out.push({name:H.players[H.actor].name+(H.mode==="hum"?" (humming)":" (acting)"),pts:1})}
+ H.lastAward=out.length?out:null;if(ACT(H.mode))pub("/x/"+H.actor,null,true);nextFilm()}
 
 function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
  if(H.phase==="lobby"){const url=shareURL(),msg=`${H.game==="geo"?"🌍 Join my GeoGuesser game!":"🎬 Join my Tollywood Guess Night!"} Room ${code}\n${url}`;
@@ -1890,7 +1918,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>isGeo(k)===(H.game==="geo")).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game==="geo"?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
   <label class="l">Number of ${H.game==="geo"?"places":"films"}</label><div class="seg">${[5,10,15,20].map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
-  <div class="stub"><button class="btn wide" id="go">Start the show 🎬</button><p class="hint" style="margin-top:8px;font-size:14px">${H.mode==="charades"?"Get everyone on a WhatsApp video call for charades.":H.game==="geo"?"Each place: 45 seconds to pin it. Closer pin, more points (max 1000).":"Players can join any time, even mid-game."}</p></div></section>`;
+  <div class="stub"><button class="btn wide" id="go">Start the show 🎬</button><p class="hint" style="margin-top:8px;font-size:14px">${H.mode==="charades"?"Get everyone on a WhatsApp video call for charades.":H.mode==="hum"?"Each round one player hums a song into their phone. Everyone else names the film.":H.game==="geo"?"Each place: 45 seconds to pin it. Closer pin, more points (max 1000).":"Players can join any time, even mid-game."}</p></div></section>`;
   hostBox.innerHTML="";
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent="Copied ✓"}catch(e){const r=document.createRange();r.selectNodeContents($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent="Selected, copy it"}};
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;delete H.players[id];H.order=H.order.filter(x=>x!==id);pub("/p/"+id,null,true);publish()});
@@ -1916,16 +1944,16 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   ${(H.mode==="ladder"||H.mode==="cast")&&H.clue<clueTotal()?`<button class="btn" id="more">${H.mode==="cast"?"Next actor":"Next clue"}</button>`:""}
   ${["emoji","vowel","scramble","blanks","trans","song"].includes(H.mode)&&!H.hint?`<button class="btn ghost" id="hi">Give hint</button>`:""}
   <button class="btn ok" id="rv">Show answer</button></div>
-  ${(()=>{const el=ids.filter(id=>!(H.mode==="charades"&&id===H.actor)),done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
+  ${(()=>{const el=ids.filter(id=>!(ACT(H.mode)&&id===H.actor)),done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
    return `<p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${el.length} answered.</b>${done.length===el.length&&el.length?" Everyone's in, show the answer!":""}</p><ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">answered</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul>`})()}
   <div class="row" style="margin-top:12px"><button class="btn ghost" id="end">End game</button></div></section>`;
   const mo=$('more');if(mo)mo.onclick=()=>{H.clue++;publish()};
   const hi=$('hi');if(hi)hi.onclick=()=>{H.hint=true;publish()};
   $('rv').onclick=reveal;$('end').onclick=()=>{H.phase="end";publish()};return}
  // reveal: pick who scored
- const rows=ids.filter(id=>!(H.mode==="charades"&&id===H.actor)).map(id=>{const g=H.guesses[id],c=g?check(g.text,m.t):"";
+ const rows=ids.filter(id=>!(ACT(H.mode)&&id===H.actor)).map(id=>{const g=H.guesses[id],c=g?check(g.text,m.t):"";
   return `<button class="awr" data-s="${esc(id)}" aria-pressed="${!!H.sel[id]}"><span class="nm">${esc(H.players[id].name)}</span><span class="gs">${g?esc(g.text):"—"}</span>${c==="yes"?'<span class="tag">match</span>':c==="close"?'<span class="tag c">close</span>':""}<span class="pt">+${pts(id)}</span></button>`}).join('');
- hostBox.innerHTML=`<section class="ticket"><h2>Who got it?</h2><p class="hint" style="text-align:left">Tap everyone who should score. Answers that are 70% or more correct are already ticked. Everyone can see these answers now.${H.mode==="charades"?" The actor gets +1 if anyone scores.":""}</p>
+ hostBox.innerHTML=`<section class="ticket"><h2>Who got it?</h2><p class="hint" style="text-align:left">Tap everyone who should score. Answers that are 70% or more correct are already ticked. Everyone can see these answers now.${ACT(H.mode)?" The actor gets +1 if anyone scores.":""}</p>
  <div class="aw">${rows}</div><div class="stub"><button class="btn wide" id="aw">${H.round>=H.total?"Give points & finish":"Give points & next film"}</button></div></section>`;
  hostBox.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;H.sel[id]=!H.sel[id];b.setAttribute('aria-pressed',!!H.sel[id])});
  $('aw').onclick=award}
