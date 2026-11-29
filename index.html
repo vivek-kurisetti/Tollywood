@@ -112,6 +112,12 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .wvl{display:flex;justify-content:space-between;margin-top:22px;font-weight:700;color:#7a3b16}
 .story{background:#fff;border:2px solid #ead1a0;border-radius:12px;padding:6px 14px}.story p{margin:10px 0;line-height:1.5}
 .lk{border:1px solid #e9c98a;background:#fffaf0;border-radius:99px;padding:2px 10px;font-size:14px;cursor:pointer;min-height:30px}.lk.on{background:#ffd6e0;border-color:#c2255c}
+.seats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.seat{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:#fff;border:2px solid #ead1a0;font-weight:600;font-size:14px}
+.seat i{width:14px;height:14px;border-radius:50%;display:inline-block}.seat.on{border-color:#2b0f0a;box-shadow:0 0 0 3px #f6a91b88}
+.bwrap{position:relative}.bsvg{display:block;width:100%;height:auto;border-radius:12px;border:2px solid #e9c98a;background:#fff;touch-action:manipulation}
+.die{text-align:center;font-size:56px;line-height:1;margin:8px 0 0}
+.turn{text-align:center;font-weight:700;font-size:18px;margin:12px 0}.dice{font-size:22px;margin-top:12px;min-height:56px}
+.blog{list-style:none;padding:0;margin:10px 0 0;font-size:14px;color:#6a4a2a}.blog li{padding:3px 0;border-bottom:1px dashed #ead1a0}.blog li:first-child{font-weight:700;color:#2b0f0a}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -1936,6 +1942,9 @@ const MODES={
  geoTelugu:{n:"Telugu States",s:"Places in Andhra Pradesh & Telangana. Tough, the map is zoomed in!",tm:45,g:"te"},
  geoFood:{n:"Food Map India",s:"A famous dish appears. Pin the town or region it comes from.",tm:45,g:"food"},
  undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
+ ludo:{n:"Ludo",s:"Classic Ludo for 2–4. Roll a 6 to come out, knock out rivals, race all 4 tokens home.",tm:0,b:1},
+ snakes:{n:"Snakes & Ladders",s:"Climb the ladders, dodge the snakes. First to 100 wins. A 6 gives another roll.",tm:0,b:1},
+ dots:{n:"Dots & Boxes",s:"Take turns drawing lines. Close a box to claim it and go again. Most boxes wins.",tm:0,b:1},
  who:{n:"Who Am I?",s:"One player secretly becomes a famous person. Everyone else has 15 yes/no questions to work out who!",tm:0,p:1},
  price:{n:"Guess the Price",s:"Petrol in 1990, gold, the first Maruti, Chandrayaan… closest guess wins! 45 seconds.",tm:45,p:1},
  story:{n:"Story Chain",s:"Write one line each, seeing only the line before yours. Read the crazy story together and vote the funniest line.",tm:0,p:1},
@@ -2034,7 +2043,7 @@ function render(){if(!role)return;board();
  const v=V;geoView(v);humView(v);drawView(v);autoView(v);
  if(!v){app.innerHTML=`<section class="ticket"><div class="big">Waiting for the host…</div><p class="hint">Room ${esc(code)}. If this takes long, ask the host to open their game.</p></section>`;guessBox.hidden=true;hostPanel();return}
  const isActor=ACT(v.mode)&&v.actor===me.id;
- toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":isParty(v.mode)||AUTO(v.mode)?"Last round: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
+ toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":isParty(v.mode)||AUTO(v.mode)?"Last round: ":isBoard(v.mode)?"Last match: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
  if(v.phase==="lobby"){const inIt=v.players.some(p=>p.id===me.id);
   app.innerHTML=role==="host"?"":`<section class="ticket"><h2>${inIt?"You're in! 🎟️":"Joining…"}</h2><p class="hint" style="text-align:left">Waiting for the host to start. ${v.players.length} player${v.players.length===1?"":"s"} here.</p>
   <ul class="plist">${v.players.map(p=>`<li><span>${esc(p.name)}${p.id===me.id?" (you)":""}</span></li>`).join('')}</ul></section>`;
@@ -2043,6 +2052,7 @@ function render(){if(!role)return;board();
   app.innerHTML=`<section class="ticket"><div class="meta"><span>Final scores</span><span>${esc(MODES[v.mode].n)}</span></div><div class="big">${tie?"It's a tie! 🤝":"🏆 "+esc(r[0]?.name)+" wins!"}</div><ol class="podium">${r.map(p=>`<li><span>${esc(p.name)}</span><span>${p.score}</span></li>`).join('')}</ol>${role==="host"?"":`<p class="hint" style="margin-top:12px">The host can start another round.</p>`}</section>`;
   if(!fanfare){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*140));fanfare=true}
   guessBox.hidden=true;hostPanel();return}
+ if(isBoard(v.mode))return renderBoard(v);
  if(isGeo(v.mode))return renderGeo(v);
  if(AUTO(v.mode))return renderAuto(v);
  const sh=v.show||{},m=MODES[v.mode];let body="";
@@ -2349,6 +2359,113 @@ function drawRender(){if($('drawView').hidden||!V)return;const ok=drawData&&draw
  $('pal').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{dColor=b.dataset.c;$('pal').querySelectorAll('[data-c]').forEach(x=>x.setAttribute("aria-pressed",x===b))});
  $('dThin').onclick=()=>{dWidth=6};$('dThick').onclick=()=>{dWidth=18};
  $('dUndo').onclick=()=>{strokes.pop();paint(cv,strokes);sendDraw()};$('dClear').onclick=()=>{strokes=[];paint(cv,strokes);sendDraw()};paint(cv,[])}
+// ===== Board games: Snakes & Ladders, Ludo, Dots & Boxes =====
+const isBoard=m=>!!(MODES[m]&&MODES[m].b);
+const SEATC=["#e03131","#2f9e44","#f08c00","#1971c2","#9c36b5","#0b7285"],SEATN=["Red","Green","Yellow","Blue","Purple","Teal"];
+const LADDERS={1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100},SNAKES={16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
+const DIE=["","⚀","⚁","⚂","⚃","⚄","⚅"];
+function seats(){return shuf(H.order.filter(id=>H.players[id])).slice(0,H.mode==="ludo"?4:6)}
+function makeBoard(){const order=seats(),bs={order,turn:0,last:null,log:[],done:false,ranks:null};
+ if(H.mode==="snakes"){bs.pos={};order.forEach(id=>bs.pos[id]=0)}
+ if(H.mode==="dots"){bs.n=6;bs.lines={};bs.boxes={}}
+ if(H.mode==="ludo"){bs.tok={};order.forEach(id=>bs.tok[id]=[-1,-1,-1,-1]);bs.need="roll";bs.sixes=0}
+ return bs}
+const rnd6=()=>1+Math.floor(Math.random()*6);
+function nameOf(id){return H.players[id]?H.players[id].name:"?"}
+function bLog(bs,s){bs.log.unshift(s);bs.log=bs.log.slice(0,6)}
+function nextTurn(bs){bs.turn=(bs.turn+1)%bs.order.length;bs.sixes=0;if(H.mode==="ludo")bs.need="roll"}
+function boardInput(id,v){const bs=H.bs;if(!bs||H.phase!=="clue"||bs.done||!v)return;const cur=bs.order[bs.turn];
+ if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");nextTurn(bs);return publish()}
+ if(id!==cur)return;
+ if(H.mode==="snakes"&&v.roll){const d=rnd6();let p=bs.pos[id]+d,msg=`${nameOf(id)} rolled ${d}`;
+  if(p>100){p=100-(p-100);msg+=", bounced back"}
+  if(LADDERS[p]){msg+=`, climbed a ladder ${p}→${LADDERS[p]} 🪜`;p=LADDERS[p]}else if(SNAKES[p]){msg+=`, bitten by a snake ${p}→${SNAKES[p]} 🐍`;p=SNAKES[p]}
+  bs.pos[id]=p;bs.last={id,d};bLog(bs,msg+` (now on ${p})`);
+  if(p===100){bs.ranks=bs.order.slice().sort((a,b)=>(bs.pos[b]===100)-(bs.pos[a]===100)||bs.pos[b]-bs.pos[a]);return finishBoard()}
+  if(d!==6)nextTurn(bs);else bLog(bs,"Six! Roll again");return publish()}
+ if(H.mode==="dots"&&typeof v.line==="string"){const m=v.line.match(/^([hv]),(\d),(\d)$/);if(!m||bs.lines[v.line]!==undefined)return;
+  const [_,k,r0,c0]=m,r=+r0,c=+c0,n=bs.n;if(k==="h"&&!(r<n&&c<n-1))return;if(k==="v"&&!(r<n-1&&c<n))return;
+  const si=bs.turn;bs.lines[v.line]=si;bs.last={id};const L=(a,b,cc)=>bs.lines[`${a},${b},${cc}`]!==undefined;
+  const full=(br,bc)=>br>=0&&bc>=0&&br<n-1&&bc<n-1&&L("h",br,bc)&&L("h",br+1,bc)&&L("v",br,bc)&&L("v",br,bc+1);
+  const cand=k==="h"?[[r-1,c],[r,c]]:[[r,c-1],[r,c]];let got=0;
+  cand.forEach(([br,bc])=>{const key=br+","+bc;if(full(br,bc)&&bs.boxes[key]===undefined){bs.boxes[key]=si;got++}});
+  if(got)bLog(bs,`${nameOf(id)} closed ${got} box${got>1?"es":""} and goes again`);
+  const total=2*n*(n-1);if(Object.keys(bs.lines).length>=total){const cnt=i=>Object.values(bs.boxes).filter(x=>x===i).length;
+   bs.ranks=bs.order.slice().sort((a,b)=>cnt(bs.order.indexOf(b))-cnt(bs.order.indexOf(a)));return finishBoard()}
+  if(!got)nextTurn(bs);return publish()}
+ if(H.mode==="ludo"){const si=bs.turn,tk=bs.tok[id];
+  if(v.roll&&bs.need==="roll"){const d=rnd6();bs.last={id,d};if(d===6)bs.sixes++;
+   if(bs.sixes===3){bLog(bs,`${nameOf(id)} rolled three 6s, turn lost`);nextTurn(bs);return publish()}
+   const opts=[0,1,2,3].filter(i=>ludoCan(tk[i],d));bs.d=d;
+   if(!opts.length){bLog(bs,`${nameOf(id)} rolled ${d}, no move`);if(d!==6)nextTurn(bs);return publish()}
+   if(opts.length===1||opts.every(i=>tk[i]===tk[opts[0]]))return ludoMove(bs,id,opts[0]);
+   bs.need="pick";bs.opts=opts;return publish()}
+  if(bs.need==="pick"&&v.tok>=0&&bs.opts.includes(+v.tok))return ludoMove(bs,id,+v.tok)}}
+function ludoCan(rel,d){return rel===-1?d===6:rel>=0&&rel<56&&rel+d<=56}
+const LTRACK=(()=>{const t=[];const seg=(a)=>a.forEach(x=>t.push(x));
+ seg([[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]]);return t})();
+const LHOME=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const LSAFE=[0,8,13,21,26,34,39,47];
+const LYARD=[[[1.5,1.5],[1.5,3.5],[3.5,1.5],[3.5,3.5]],[[1.5,10.5],[1.5,12.5],[3.5,10.5],[3.5,12.5]],[[10.5,10.5],[10.5,12.5],[12.5,10.5],[12.5,12.5]],[[10.5,1.5],[10.5,3.5],[12.5,1.5],[12.5,3.5]]];
+function ludoCell(si,rel,ti){if(rel===-1)return LYARD[si][ti];if(rel===56)return[7,7];if(rel>50)return LHOME[si][rel-51];const c=LTRACK[(si*13+rel)%52];return c}
+function ludoMove(bs,id,i){const si=bs.turn,tk=bs.tok[id],d=bs.d;if(!ludoCan(tk[i],d)){bs.need="roll";bs.opts=null;nextTurn(bs);return publish()}let msg=`${nameOf(id)} rolled ${d}`,extra=d===6;
+ if(tk[i]===-1){tk[i]=0;msg+=", brought a token out"}else{tk[i]+=d;msg+=`, moved token ${i+1}`}
+ if(tk[i]===56){msg+=", reached home 🏠";extra=true}
+ if(tk[i]>=0&&tk[i]<=50){const g=(si*13+tk[i])%52;if(!LSAFE.includes(g))bs.order.forEach((oid,oi)=>{if(oi===si)return;bs.tok[oid].forEach((r,j)=>{if(r>=0&&r<=50&&(oi*13+r)%52===g){bs.tok[oid][j]=-1;msg+=`, knocked out ${nameOf(oid)} 💥`;extra=true}})})}
+ bLog(bs,msg);bs.need="roll";bs.opts=null;
+ if(tk.every(r=>r===56)){const prog=x=>bs.tok[x].reduce((a,r)=>a+(r<0?0:r),0);bs.ranks=bs.order.slice().sort((a,b)=>prog(b)-prog(a));return finishBoard()}
+ if(!extra)nextTurn(bs);return publish()}
+function finishBoard(){const bs=H.bs;bs.done=true;H.phase="reveal";H.locked=true;const pts=[5,3,1];const out=[];
+ bs.ranks.forEach((id,k)=>{const p=pts[k]||0;if(H.players[id]){H.players[id].score+=p;if(p)out.push({name:H.players[id].name,pts:p})}});H.lastAward=out;publish()}
+function publishBoard(){const players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
+ const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,board:(H.phase==="clue"||H.phase==="reveal")?H.bs:null,locked:H.locked,actor:H.bs&&!H.bs.done?H.bs.order[H.bs.turn]:null,guessed:[],lastAward:H.lastAward};
+ pub("/s",s,true);onState(s)}
+function sendBoard(v){if(!V||V.phase!=="clue")return;if(role==="host")boardInput(me.id,v);else pub("/g/"+me.id,{v,round:V.round});beep(600,.05)}
+function seatOf(bs,id){return bs.order.indexOf(id)}
+function renderBoard(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if(!bs){app.innerHTML="";hostPanel();return}
+ const nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cur=bs.order[bs.turn],mine=cur===me.id&&!bs.done&&v.phase==="clue";
+ const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${v.mode==="snakes"?` · ${bs.pos[id]}`:v.mode==="dots"?` · ${Object.values(bs.boxes).filter(x=>x===i).length} ▢`:v.mode==="ludo"?` · ${bs.tok[id].filter(r=>r===56).length}/4 🏠`:""}</span>`).join("")}</div>`;
+ let svg="";
+ if(v.mode==="snakes")svg=snakesSVG(bs);if(v.mode==="dots")svg=dotsSVG(bs,mine);if(v.mode==="ludo")svg=ludoSVG(bs,mine&&bs.need==="pick");
+ let ctl="";
+ if(bs.done){ctl=`<div class="ans">🏆 ${esc(nm(bs.ranks[0]))} wins!<small>${bs.ranks.map((id,k)=>`${k+1}. ${esc(nm(id))} (+${[5,3,1][k]||0})`).join(" · ")}</small></div>`}
+ else if(mine){if(v.mode==="dots")ctl=`<p class="turn">Your turn: tap a line between two dots.</p>`;
+  else if(v.mode==="ludo"&&bs.need==="pick")ctl=`<p class="turn">You rolled ${DIE[bs.d]} ${bs.d}. Tap a glowing token to move it.</p>`;
+  else ctl=`<button class="btn ok wide dice" data-bd="roll">🎲 Roll the dice</button>`}
+ else ctl=`<p class="turn">${esc(nm(cur))}'s turn${v.mode==="ludo"&&bs.need==="pick"?" (choosing a token)":""}…</p>`;
+ const last=bs.last&&bs.last.d?`<div class="die">${DIE[bs.last.d]}</div>`:"";
+ app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(a==="roll")sendBoard({roll:1});else if(a.startsWith("L:"))sendBoard({line:a.slice(2)});else if(a.startsWith("T:"))sendBoard({tok:+a.slice(2)})};
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Match ${v.round}/${v.total}</span><span>1st +5 · 2nd +3 · 3rd +1</span></div>${legend}<div class="bwrap">${svg}${last}</div>${ctl}
+  ${bs.log.length?`<ul class="blog">${bs.log.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}</section>`;
+ if(mine&&!V._bp){V._bp=1;beep(880,.08)}hostPanel()}
+function snakesSVG(bs){let g="";for(let r=0;r<10;r++)for(let c=0;c<10;c++){const n=r*10+(r%2===0?c+1:10-c),x=c*100,y=(9-r)*100;
+  g+=`<rect x="${x}" y="${y}" width="100" height="100" fill="${(r+c)%2?"#fff3d6":"#ffe0a3"}"/><text x="${x+8}" y="${y+26}" font-size="22" fill="#7a3b16">${n}</text>`}
+ const xy=n=>{const r=Math.floor((n-1)/10),i=(n-1)%10,c=r%2===0?i:9-i;return[c*100+50,(9-r)*100+50]};
+ Object.entries(LADDERS).forEach(([a,b])=>{const [x1,y1]=xy(+a),[x2,y2]=xy(+b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ox=-dy/L*14,oy=dx/L*14;
+  g+=`<g stroke="#2f9e44" stroke-width="7" stroke-linecap="round"><line x1="${x1+ox}" y1="${y1+oy}" x2="${x2+ox}" y2="${y2+oy}"/><line x1="${x1-ox}" y1="${y1-oy}" x2="${x2-ox}" y2="${y2-oy}"/>`;
+  for(let k=1;k<Math.floor(L/45);k++){const t=k*45/L;g+=`<line x1="${x1+dx*t+ox}" y1="${y1+dy*t+oy}" x2="${x1+dx*t-ox}" y2="${y1+dy*t-oy}" stroke-width="5"/>`}g+="</g>"});
+ Object.entries(SNAKES).forEach(([a,b])=>{const [x1,y1]=xy(+a),[x2,y2]=xy(+b),mx=(x1+x2)/2+(y2-y1)*.2,my=(y1+y2)/2-(x2-x1)*.2;
+  g+=`<path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="#c92a2a" stroke-width="12" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="${x1}" cy="${y1}" r="13" fill="#c92a2a"/><circle cx="${x1-4}" cy="${y1-4}" r="3" fill="#fff"/>`});
+ bs.order.forEach((id,i)=>{const p=bs.pos[id];if(!p)return;const [x,y]=xy(p);g+=`<circle cx="${x+(i%3-1)*22}" cy="${y+(i>2?22:8)}" r="17" fill="${SEATC[i]}" stroke="#fff" stroke-width="4"/>`});
+ const start=bs.order.filter(id=>!bs.pos[id]);return `<svg viewBox="0 0 1000 1000" class="bsvg">${g}</svg>${start.length?`<p class="hint" style="margin:6px 0 0">Waiting at start: ${start.map(id=>`<b style="color:${SEATC[bs.order.indexOf(id)]}">●</b>`).join(" ")}</p>`:""}`}
+function dotsSVG(bs,mine){const n=bs.n,S=100,o=50;let g="";
+ for(const key in bs.boxes){const [r,c]=key.split(",").map(Number);g+=`<rect x="${o+c*S+6}" y="${o+r*S+6}" width="${S-12}" height="${S-12}" rx="10" fill="${SEATC[bs.boxes[key]]}" opacity=".35"/>`}
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++){if(c<n-1){const k=`h,${r},${c}`,own=bs.lines[k];g+=line(k,o+c*S,o+r*S,o+(c+1)*S,o+r*S,own)}if(r<n-1){const k=`v,${r},${c}`,own=bs.lines[k];g+=line(k,o+c*S,o+r*S,o+c*S,o+(r+1)*S,own)}}
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)g+=`<circle cx="${o+c*S}" cy="${o+r*S}" r="9" fill="#2b0f0a"/>`;
+ function line(k,x1,y1,x2,y2,own){if(own!==undefined)return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SEATC[own]}" stroke-width="10" stroke-linecap="round"/>`;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d8b47a" stroke-width="4" stroke-dasharray="6 8"/>${mine?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="40" data-bd="L:${k}" style="cursor:pointer"/>`:""}`}
+ return `<svg viewBox="0 0 ${S*(n-1)+2*o} ${S*(n-1)+2*o}" class="bsvg">${g}</svg>`}
+function ludoSVG(bs,picking){const Z=40;let g=`<rect width="${15*Z}" height="${15*Z}" fill="#fff"/>`;const C=(r,c,f,s)=>`<rect x="${c*Z}" y="${r*Z}" width="${Z}" height="${Z}" fill="${f}" stroke="${s||"#c9a46a"}" stroke-width="1"/>`;
+ const yard=[[0,0],[0,9],[9,9],[9,0]];yard.forEach(([r,c],i)=>{const col=SEATC[i];g+=`<rect x="${c*Z}" y="${r*Z}" width="${6*Z}" height="${6*Z}" fill="${col}"/><rect x="${(c+1)*Z}" y="${(r+1)*Z}" width="${4*Z}" height="${4*Z}" rx="12" fill="#fff"/>`});
+ LTRACK.forEach(([r,c],i)=>{const st=[0,13,26,39].indexOf(i);g+=C(r,c,st>=0?SEATC[st]:"#fff");if(LSAFE.includes(i)&&st<0)g+=`<text x="${c*Z+Z/2}" y="${r*Z+Z*.72}" font-size="${Z*.6}" text-anchor="middle" fill="#bbb">★</text>`});
+ LHOME.forEach((cells,i)=>cells.forEach(([r,c])=>g+=C(r,c,SEATC[i])));
+ const m=7.5*Z;g+=`<polygon points="${6*Z},${6*Z} ${9*Z},${6*Z} ${m},${m}" fill="${SEATC[1]}"/><polygon points="${9*Z},${6*Z} ${9*Z},${9*Z} ${m},${m}" fill="${SEATC[2]}"/><polygon points="${9*Z},${9*Z} ${6*Z},${9*Z} ${m},${m}" fill="${SEATC[3]}"/><polygon points="${6*Z},${9*Z} ${6*Z},${6*Z} ${m},${m}" fill="${SEATC[0]}"/>`;
+ const seen={};bs.order.forEach((id,si)=>bs.tok[id].forEach((rel,ti)=>{const [r,c]=ludoCell(si,rel,ti),key=r+","+c,k=seen[key]=(seen[key]||0)+1,off=(k-1)*7;
+  const x=c*Z+(Number.isInteger(c)?Z/2:0)+off,y=r*Z+(Number.isInteger(r)?Z/2:0)+off,can=picking&&bs.order[bs.turn]===me.id&&si===bs.turn&&bs.opts&&bs.opts.includes(ti);
+  g+=`<g ${can?`data-bd="T:${ti}" style="cursor:pointer"`:""}>${can?`<circle cx="${x}" cy="${y}" r="${Z*.55}" fill="#ffe066" opacity=".9"><animate attributeName="r" values="${Z*.45};${Z*.6};${Z*.45}" dur="1s" repeatCount="indefinite"/></circle>`:""}<circle cx="${x}" cy="${y}" r="${Z*.36}" fill="${SEATC[si]}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+5}" font-size="14" text-anchor="middle" fill="#fff" font-weight="700">${ti+1}</text></g>`}));
+ return `<svg viewBox="0 0 ${15*Z} ${15*Z}" class="bsvg">${g}</svg>`}
+
 function board(){const v=V;if(!v||v.phase==="lobby"){boardEl.innerHTML="";return}
  boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":v.mode==="draw"?"<i>🎨</i>":v.mode==="wave"?"<i>💡</i>":v.mode==="who"?"<i>🎭</i>":"<i>🎭</i>"):""}</div>`).join('')}
 function tickT(){const n=$('tn');if(!n||!endLocal)return;const l=Math.max(0,Math.ceil((endLocal-Date.now())/1000));n.textContent=l+"s";if(l<=5&&l>0&&n.dataset.l!=l){n.dataset.l=l;beep(880,.06)}}
@@ -2365,12 +2482,12 @@ async function hostGame(saved){app.innerHTML=`<section class="ticket"><div class
   if(k.startsWith("/p/")){const id=k.slice(3);if(d&&d.name)addPlayer(id,String(d.name).slice(0,16));}
   else if(k.startsWith("/g/")){const id=k.slice(3);if(!d||d.round!==H.round)return;
    if(isGeo(H.mode)){const la=+d.lat,lo=+d.lng;if(isFinite(la)&&isFinite(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180)hostGuess(id,{lat:la,lng:lo})}
-   else if(AUTO(H.mode))hostGuess(id,d.v);
+   else if(AUTO(H.mode)||isBoard(H.mode))hostGuess(id,d.v);
    else hostGuess(id,String(d.text||"").slice(0,60))}});
  cli.subscribe([base+"/p/+",base+"/g/+",base+"/a",base+"/d"],{qos:1});
  publish()}
 function addPlayer(id,name){const ex=H.players[id];if(ex&&ex.name===name)return;H.players[id]={name,score:ex?ex.score:0};if(!H.order.includes(id))H.order.push(id);publish()}
-function hostGuess(id,text){if(H.mode==="who"&&H.players[id])return whoInput(id,text);
+function hostGuess(id,text){if(isBoard(H.mode))return boardInput(id,text);if(H.mode==="who"&&H.players[id])return whoInput(id,text);
  if(H.mode==="story"&&H.puz&&H.players[id]){const z=H.puz;
   if(H.phase==="clue"&&id===z.order[z.turn]&&text&&typeof text.line==="string"&&text.line.trim()){z.lines.push({id,text:text.line.trim().slice(0,200)});z.turn++;H.guesses[id]=1;
    if(z.turn<z.order.length)storySecret(z);else{H.phase="reveal";H.locked=true}return publish()}
@@ -2391,7 +2508,7 @@ const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m===
 function ladderClues(m){if(H&&H.mode==="plot")return [["Story",m.p],["Director",m.d],["Heroine",m.heroine],["Hero",m.hero]];return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
 function clueTotal(){const m=movie();return LAD(H.mode)?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
 function pts(id){const g=H.guesses[id];if(LAD(H.mode)||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
-function publish(){if(!H)return;ls.set("tgn_host_"+H.code,H);
+function publish(){if(!H)return;ls.set("tgn_host_"+H.code,H);if(isBoard(H.mode))return publishBoard();
  if(isGeo(H.mode))return publishGeo();if(AUTO(H.mode))return publishAuto();
  const m=H.cur>=0?movie():null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  let show=null;
@@ -2413,7 +2530,7 @@ function publishGeo(){const g=H.cur>=0?P[H.cur]:null,players=H.order.filter(id=>
   answers:H.phase==="reveal"?H.geoRes||[]:null,answer:H.phase==="reveal"&&g?{n:g.n,loc:g.loc,lat:g.lat,lng:g.lng}:null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 setInterval(()=>{if(H&&H.phase==="clue"&&H.endAt&&!H.locked&&Date.now()>=H.endAt){H.locked=true;beep(220,.5);publish()}},500);
-function startGame(){if(isGeo(H.mode))return startGeo();if(AUTO(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(SETS[H.mode])return startSet();const[,a,b]=ERAS[H.era];
+function startGame(){if(isBoard(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(isGeo(H.mode))return startGeo();if(AUTO(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(SETS[H.mode])return startSet();const[,a,b]=ERAS[H.era];
  const pool=M.map((m,i)=>i).filter(i=>M[i].y>=a&&M[i].y<=b&&(H.mode!=="vowel"||novowel(M[i].t)!==M[i].t.toUpperCase())&&(H.mode!=="scramble"||canScramble(M[i].t)));
  const key=m=>m.t+"|"+m.y;let used=new Set(ls.get("tgn_used2",[]));let fresh=pool.filter(i=>!used.has(key(M[i])));
  if(fresh.length<H.films){used=new Set();fresh=pool;ls.set("tgn_used2",[])}
@@ -2433,6 +2550,7 @@ function startGeo(){const g=MODES[H.mode].g;const pool=P.map((p,i)=>i).filter(i=
  H.deck=shuf(fresh);H.total=Math.min(H.films,fresh.length);H.round=0;H.lastAward=null;H.geoRes=null;
  for(const id in H.players)H.players[id].score=0;nextFilm()}
 function nextFilm(){if(H.round>=H.total){H.phase="end";H.cur=-1;return publish()}
+ if(isBoard(H.mode)){H.round++;H.bs=makeBoard();H.locked=false;H.guesses={};H.phase="clue";H.endAt=0;H.actor=null;return publish()}
  if(AUTO(H.mode)){H.round++;H.actor=null;H.puz=H.mode==="timeline"?makeTimeline():H.mode==="odd"?makeOdd():H.mode==="undercover"?makeUndercover():H.mode==="price"?makePrice():H.mode==="story"?makeStory():H.mode==="who"?makeWho():makeWave();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;return publish()}
  if(isGeo(H.mode)){H.round++;H.cur=H.deck.pop();{const u=ls.get("tgn_used_geo",[]);u.push(P[H.cur].n);ls.set("tgn_used_geo",u)}
   H.locked=false;H.guesses={};H.geoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
@@ -2459,22 +2577,26 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(3,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button></div>
-  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?isGeo(k):H.game==="party"?isParty(k):!isGeo(k)&&!isParty(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>Ludo, Snakes & Ladders, Dots & Boxes</span></button></div>
+  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?isGeo(k):H.game==="party"?isParty(k):H.game==="board"?isBoard(k):!isGeo(k)&&!isParty(k)&&!isBoard(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
-  <label class="l">Number of ${H.game==="geo"?"places":H.game==="party"?"rounds":"films"}</label><div class="seg">${[5,10,15,20].map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
+  <label class="l">Number of ${H.game==="geo"?"places":H.game==="party"?"rounds":H.game==="board"?"matches":"films"}</label><div class="seg">${(H.game==="board"?[1,2,3]:[5,10,15,20]).map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
   <div class="stub"><button class="btn wide" id="go">Start the show 🎬</button><p class="hint" style="margin-top:8px;font-size:14px">${H.mode==="charades"?"Get everyone on a WhatsApp video call for charades.":H.mode==="hum"?"Each round one player hums a song into their phone. Everyone else names the film.":H.game==="geo"?"Each place: 45 seconds to pin it. Closer pin, more points (max 1000).":"Players can join any time, even mid-game."}</p></div></section>`;
   hostBox.innerHTML="";
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent="Copied ✓"}catch(e){const r=document.createRange();r.selectNodeContents($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent="Selected, copy it"}};
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;delete H.players[id];H.order=H.order.filter(x=>x!==id);pub("/p/"+id,null,true);publish()});
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;publish()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":"ladder";publish()});
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":H.game==="board"?"ludo":"ladder";if(H.game==="board")H.films=1;else if(H.films<5)H.films=5;publish()});
   app.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>{H.era=b.dataset.era;publish()});
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{H.films=+b.dataset.f;publish()});
   $('go').onclick=startGame;return}
  if(H.phase==="end"){hostBox.innerHTML=`<section class="ticket"><div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="lob">Back to lobby</button></div></section>`;
   $('again').onclick=startGame;$('lob').onclick=()=>{H.phase="lobby";H.lastAward=null;publish()};return}
  const ids=H.order.filter(id=>H.players[id]);
+ if(isBoard(H.mode)){const bs=H.bs;
+  if(H.phase==="clue"){hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><p class="hint" style="text-align:left">If someone is away, skip their turn.</p><div class="row"><button class="btn ghost" id="skp">Skip ${esc(nameOf(bs.order[bs.turn]))}'s turn</button><button class="btn ghost" id="end">End game</button></div></section>`;
+   $('skp').onclick=()=>boardInput(me.id,{skip:1});$('end').onclick=()=>{H.phase="end";publish()};return}
+  hostBox.innerHTML=`<section class="ticket"><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":"Next match"}</button></section>`;$('nx').onclick=nextFilm;return}
  if(isGeo(H.mode)||AUTO(H.mode)){const geo=isGeo(H.mode);
   if(H.phase==="clue"){const el=H.mode==="wave"?ids.filter(id=>id!==H.puz.giver):ids,done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
    const uc1=H.mode==="undercover"&&H.puz.step===1,wv0=H.mode==="wave"&&!H.puz.clue;
