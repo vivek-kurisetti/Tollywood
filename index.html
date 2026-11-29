@@ -118,6 +118,10 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .die{text-align:center;font-size:56px;line-height:1;margin:8px 0 0}
 .turn{text-align:center;font-weight:700;font-size:18px;margin:12px 0}.dice{font-size:22px;margin-top:12px;min-height:56px}
 .blog{list-style:none;padding:0;margin:10px 0 0;font-size:14px;color:#6a4a2a}.blog li{padding:3px 0;border-bottom:1px dashed #ead1a0}.blog li:first-child{font-weight:700;color:#2b0f0a}
+.mini{font:inherit;font-size:13px;font-weight:700;padding:6px 9px;border-radius:9px;border:2px solid #2b0f0a;background:#fff;color:#2b0f0a;margin:2px 0 2px 4px;cursor:pointer}
+.bzl{list-style:none;padding:0;margin:6px 0}.bzl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #ead1a0}.bzl li i{width:12px;height:30px;border-radius:4px;flex:none}
+.bzl li span{flex:1;font-weight:600}.bzl li small{display:block;font-weight:400;color:#7a5a3a;font-size:12px}.bzl li b{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
+.offer{background:#fff;border:3px solid #f6a91b;border-radius:14px;padding:12px;margin-top:12px;font-size:16px}.offer small{color:#7a5a3a}.offer .row{margin-top:10px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -1942,6 +1946,8 @@ const MODES={
  geoTelugu:{n:"Telugu States",s:"Places in Andhra Pradesh & Telangana. Tough, the map is zoomed in!",tm:45,g:"te"},
  geoFood:{n:"Food Map India",s:"A famous dish appears. Pin the town or region it comes from.",tm:45,g:"food"},
  undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
+ business:{n:"Business",s:"India's Monopoly. Buy cities from Tirupati to Hyderabad, build houses and hotels, collect rent, bankrupt your friends. Richest after 30 rounds wins. Long game (45–90 min).",tm:0,b:1},
+ checkers:{n:"Chinese Checkers",s:"Race your 10 marbles across the star. Hop over any marble and chain jumps for huge moves, and block your rivals. Pure strategy (30–60 min).",tm:0,b:1},
  ludo:{n:"Ludo",s:"Classic Ludo for 2–4. Roll a 6 to come out, knock out rivals, race all 4 tokens home.",tm:0,b:1},
  snakes:{n:"Snakes & Ladders",s:"Climb the ladders, dodge the snakes. First to 100 wins. A 6 gives another roll.",tm:0,b:1},
  dots:{n:"Dots & Boxes",s:"Take turns drawing lines. Close a box to claim it and go again. Most boxes wins.",tm:0,b:1},
@@ -2369,14 +2375,16 @@ function makeBoard(){const order=seats(),bs={order,turn:0,last:null,log:[],done:
  if(H.mode==="snakes"){bs.pos={};order.forEach(id=>bs.pos[id]=0)}
  if(H.mode==="dots"){bs.n=6;bs.lines={};bs.boxes={}}
  if(H.mode==="ludo"){bs.tok={};order.forEach(id=>bs.tok[id]=[-1,-1,-1,-1]);bs.need="roll";bs.sixes=0}
+ if(H.mode==="business"){bs.cash={};bs.pos={};bs.jail={};order.forEach(id=>{bs.cash[id]=1500;bs.pos[id]=0;bs.jail[id]=0});Object.assign(bs,{own:{},h:{},mort:{},out:{},outs:[],need:"roll",dbl:0,again:false,lap:0,maxLap:30,card:null,offer:null})}
+ if(H.mode==="checkers"){const tris=CCSEATS[Math.min(6,Math.max(1,order.length))];bs.tri=order.map((_,i)=>tris[i]);bs.occ={};CCSET.forEach(k=>{const si=bs.tri.indexOf(ccTri(k3(k)));if(si>=0)bs.occ[k]=si})}
  return bs}
 const rnd6=()=>1+Math.floor(Math.random()*6);
 function nameOf(id){return H.players[id]?H.players[id].name:"?"}
 function bLog(bs,s){bs.log.unshift(s);bs.log=bs.log.slice(0,6)}
 function nextTurn(bs){bs.turn=(bs.turn+1)%bs.order.length;bs.sixes=0;if(H.mode==="ludo")bs.need="roll"}
 function boardInput(id,v){const bs=H.bs;if(!bs||H.phase!=="clue"||bs.done||!v)return;const cur=bs.order[bs.turn];
- if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");nextTurn(bs);return publish()}
- if(id!==cur)return;
+ if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");if(H.mode==="business")bzNext(bs);else nextTurn(bs);return publish()}
+ if(id!==cur)return;if(H.mode==="business")return bzInput(bs,id,v);if(H.mode==="checkers")return ccInput(bs,id,v);
  if(H.mode==="snakes"&&v.roll){const d=rnd6();let p=bs.pos[id]+d,msg=`${nameOf(id)} rolled ${d}`;
   if(p>100){p=100-(p-100);msg+=", bounced back"}
   if(LADDERS[p]){msg+=`, climbed a ladder ${p}→${LADDERS[p]} 🪜`;p=LADDERS[p]}else if(SNAKES[p]){msg+=`, bitten by a snake ${p}→${SNAKES[p]} 🐍`;p=SNAKES[p]}
@@ -2425,17 +2433,20 @@ function sendBoard(v){if(!V||V.phase!=="clue")return;if(role==="host")boardInput
 function seatOf(bs,id){return bs.order.indexOf(id)}
 function renderBoard(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if(!bs){app.innerHTML="";hostPanel();return}
  const nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cur=bs.order[bs.turn],mine=cur===me.id&&!bs.done&&v.phase==="clue";
- const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${v.mode==="snakes"?` · ${bs.pos[id]}`:v.mode==="dots"?` · ${Object.values(bs.boxes).filter(x=>x===i).length} ▢`:v.mode==="ludo"?` · ${bs.tok[id].filter(r=>r===56).length}/4 🏠`:""}</span>`).join("")}</div>`;
+ const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${v.mode==="snakes"?` · ${bs.pos[id]}`:v.mode==="dots"?` · ${Object.values(bs.boxes).filter(x=>x===i).length} ▢`:v.mode==="ludo"?` · ${bs.tok[id].filter(r=>r===56).length}/4 🏠`:v.mode==="business"?(bs.out[id]?" · bankrupt 💀":` · ₹${bs.cash[id]}${bs.jail[id]?" 🚔":""}`):v.mode==="checkers"?` · ${ccHome(bs,i)}/10`:""}</span>`).join("")}</div>`;
  let svg="";
- if(v.mode==="snakes")svg=snakesSVG(bs);if(v.mode==="dots")svg=dotsSVG(bs,mine);if(v.mode==="ludo")svg=ludoSVG(bs,mine&&bs.need==="pick");
+ if(v.mode==="snakes")svg=snakesSVG(bs);if(v.mode==="dots")svg=dotsSVG(bs,mine);if(v.mode==="ludo")svg=ludoSVG(bs,mine&&bs.need==="pick");if(!mine)ccSel=null;if(v.mode==="business")svg=bzSVG(bs);if(v.mode==="checkers")svg=ccSVG(bs,mine);
  let ctl="";
  if(bs.done){ctl=`<div class="ans">🏆 ${esc(nm(bs.ranks[0]))} wins!<small>${bs.ranks.map((id,k)=>`${k+1}. ${esc(nm(id))} (+${[5,3,1][k]||0})`).join(" · ")}</small></div>`}
- else if(mine){if(v.mode==="dots")ctl=`<p class="turn">Your turn: tap a line between two dots.</p>`;
+ else if(v.mode==="business")ctl="";
+ else if(mine){if(v.mode==="checkers")ctl=`<p class="turn">${ccSel?"Tap a glowing hole to move there (or another marble).":"Your turn: tap one of your marbles."}</p>`;else if(v.mode==="dots")ctl=`<p class="turn">Your turn: tap a line between two dots.</p>`;
   else if(v.mode==="ludo"&&bs.need==="pick")ctl=`<p class="turn">You rolled ${DIE[bs.d]} ${bs.d}. Tap a glowing token to move it.</p>`;
   else ctl=`<button class="btn ok wide dice" data-bd="roll">🎲 Roll the dice</button>`}
  else ctl=`<p class="turn">${esc(nm(cur))}'s turn${v.mode==="ludo"&&bs.need==="pick"?" (choosing a token)":""}…</p>`;
- const last=bs.last&&bs.last.d?`<div class="die">${DIE[bs.last.d]}</div>`:"";
- app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(a==="roll")sendBoard({roll:1});else if(a.startsWith("L:"))sendBoard({line:a.slice(2)});else if(a.startsWith("T:"))sendBoard({tok:+a.slice(2)})};
+ const last=bs.last&&bs.last.d&&v.mode!=="business"?`<div class="die">${DIE[bs.last.d]}</div>`:"";if(v.mode==="business")ctl+=bzCtl(v,bs,mine,nm);
+ app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(a==="roll")sendBoard({roll:1});else if(a.startsWith("L:"))sendBoard({line:a.slice(2)});else if(a.startsWith("T:"))sendBoard({tok:+a.slice(2)});
+  else{const k=a.slice(2);if(a[0]==="B")sendBoard({buy:k==="1"?1:0});else if(a[0]==="H")sendBoard({build:+k});else if(a[0]==="M")sendBoard({mort:+k});else if(a[0]==="U")sendBoard({unmort:+k});else if(a==="E")sendBoard({end:1});else if(a==="J")sendBoard({payjail:1});else if(a==="X"){bzMan=!bzMan;renderBoard(V)}
+  else if(a[0]==="S"){ccSel=ccSel===k?null:k;renderBoard(V)}else if(a[0]==="D"&&ccSel){const f=ccSel;ccSel=null;sendBoard({from:f,to:k})}}};
  app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Match ${v.round}/${v.total}</span><span>1st +5 · 2nd +3 · 3rd +1</span></div>${legend}<div class="bwrap">${svg}${last}</div>${ctl}
   ${bs.log.length?`<ul class="blog">${bs.log.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}</section>`;
  if(mine&&!V._bp){V._bp=1;beep(880,.08)}hostPanel()}
@@ -2465,6 +2476,137 @@ function ludoSVG(bs,picking){const Z=40;let g=`<rect width="${15*Z}" height="${1
   const x=c*Z+(Number.isInteger(c)?Z/2:0)+off,y=r*Z+(Number.isInteger(r)?Z/2:0)+off,can=picking&&bs.order[bs.turn]===me.id&&si===bs.turn&&bs.opts&&bs.opts.includes(ti);
   g+=`<g ${can?`data-bd="T:${ti}" style="cursor:pointer"`:""}>${can?`<circle cx="${x}" cy="${y}" r="${Z*.55}" fill="#ffe066" opacity=".9"><animate attributeName="r" values="${Z*.45};${Z*.6};${Z*.45}" dur="1s" repeatCount="indefinite"/></circle>`:""}<circle cx="${x}" cy="${y}" r="${Z*.36}" fill="${SEATC[si]}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y+5}" font-size="14" text-anchor="middle" fill="#fff" font-weight="700">${ti+1}</text></g>`}));
  return `<svg viewBox="0 0 ${15*Z} ${15*Z}" class="bsvg">${g}</svg>`}
+
+// ===== Business (Indian Monopoly) =====
+const BZ=[["Start","START","go"],["Tirupati","Tirupati","p",60,0],["Fortune","Fortune","chest"],["Mysuru","Mysuru","p",60,0],["Income Tax","Tax ₹200","tax",200],["Chennai Central","Chennai Stn","rail",200],
+["Jaipur","Jaipur","p",100,1],["Lucky","Lucky","chance"],["Udaipur","Udaipur","p",100,1],["Agra","Agra","p",120,1],["Jail","Jail","jail"],
+["Vizag","Vizag","p",140,2],["Electricity Board","Power","util",150],["Vijayawada","Vijayawada","p",140,2],["Warangal","Warangal","p",160,2],["Howrah Station","Howrah Stn","rail",200],
+["Pune","Pune","p",180,3],["Fortune","Fortune","chest"],["Ahmedabad","Ahmedabad","p",180,3],["Surat","Surat","p",200,3],["Rest House","Rest House","free"],
+["Lucknow","Lucknow","p",220,4],["Lucky","Lucky","chance"],["Kolkata","Kolkata","p",220,4],["Chandigarh","Chandigarh","p",240,4],["Secunderabad Station","Secbad Stn","rail",200],
+["Goa","Goa","p",260,5],["Chennai","Chennai","p",260,5],["Water Works","Water","util",150],["Kochi","Kochi","p",280,5],["Go to Jail","Go to Jail","gojail"],
+["Delhi","Delhi","p",300,6],["Gurugram","Gurugram","p",300,6],["Fortune","Fortune","chest"],["Bengaluru","Bengaluru","p",320,6],["Mumbai CST","Mumbai Stn","rail",200],
+["Lucky","Lucky","chance"],["Mumbai","Mumbai","p",350,7],["Wealth Tax","Tax ₹100","tax",100],["Hyderabad","Hyderabad","p",400,7]];
+const BZG=["#8b5a2b","#4dabf7","#e64980","#fd7e14","#c92a2a","#f2c200","#2b8a3e","#1c3faa"],BZH=[50,50,100,100,150,150,200,200];
+const BZCARDS=[["Advance to Start, collect ₹200",{to:0}],["Go to Jail. Do not pass Start",{jail:1}],["Your film is a blockbuster! Collect ₹150",{cash:150}],["Bank error in your favour. Collect ₹200",{cash:200}],
+["Traffic challan. Pay ₹50",{cash:-50}],["Hospital bill. Pay ₹100",{cash:-100}],["Go back 3 spaces",{back:3}],["Take a trip to Hyderabad",{to:39}],["Advance to Kolkata",{to:23}],["Advance to Delhi",{to:31}],
+["Advance to the nearest railway station",{rail:1}],["It's your birthday! Collect ₹50 from every player",{each:50}],["You're the wedding host. Pay every player ₹50",{each:-50}],
+["Property repairs: ₹40 per house, ₹115 per hotel",{rep:1}],["Won a quiz contest. Collect ₹100",{cash:100}],["College fees. Pay ₹150",{cash:-150}],["Diwali bonus! Collect ₹100",{cash:100}],["Share market crash. Pay ₹120",{cash:-120}],["Sold old gold. Collect ₹80",{cash:80}]];
+function bzXY(i){if(i<=10)return[10,10-i];if(i<=20)return[10-(i-10),0];if(i<=30)return[0,i-20];return[i-30,10]}
+const bzBase=p=>Math.max(2,Math.round(p*p/3600+p/30));
+function bzFull(bs,g,o){return BZ.every((x,j)=>x[2]!=="p"||x[4]!==g||bs.own[j]===o)}
+function bzRent(bs,i,ds){const c=BZ[i],o=bs.own[i];if(o===undefined||bs.mort[i])return 0;
+ if(c[2]==="rail"){const n=BZ.filter((x,j)=>x[2]==="rail"&&bs.own[j]===o).length;return 25*2**(n-1)}
+ if(c[2]==="util"){const n=BZ.filter((x,j)=>x[2]==="util"&&bs.own[j]===o).length;return ds*(n===2?10:4)}
+ const b=bzBase(c[3]),h=bs.h[i]||0;if(h)return b*[1,4,11,28,36,44][h];return bzFull(bs,c[4],o)?b*2:b}
+function bzGroup(g){return BZ.map((x,j)=>j).filter(j=>BZ[j][2]==="p"&&BZ[j][4]===g)}
+function bzCanBuild(bs,i,si){const c=BZ[i];if(c[2]!=="p"||bs.own[i]!==si||!bzFull(bs,c[4],si))return false;const gr=bzGroup(c[4]);
+ if(gr.some(j=>bs.mort[j]))return false;const h=bs.h[i]||0,mn=Math.min(...gr.map(j=>bs.h[j]||0));return h<5&&h<=mn&&bs.cash[bs.order[si]]>=BZH[c[4]]}
+function bzCanMort(bs,i){const c=BZ[i];if(bs.mort[i])return false;if(c[2]!=="p")return true;return bzGroup(c[4]).every(j=>!(bs.h[j]>0))}
+function bzNW(bs,id){const si=bs.order.indexOf(id);let w=bs.cash[id];for(const k in bs.own)if(bs.own[k]===si){const c=BZ[k];w+=bs.mort[k]?c[3]/2:c[3];if(c[2]==="p")w+=(bs.h[k]||0)*BZH[c[4]]}return w}
+function bzRaise(bs,id){const si=bs.order.indexOf(id);let sold=0,mort=0;
+ while(bs.cash[id]<0){let best=-1;for(const k in bs.h)if(bs.own[k]===si&&bs.h[k]>0&&(best<0||bs.h[k]>bs.h[best]))best=+k;if(best<0)break;bs.h[best]--;bs.cash[id]+=BZH[BZ[best][4]]/2;sold++}
+ const props=Object.keys(bs.own).map(Number).filter(k=>bs.own[k]===si&&!bs.mort[k]).sort((a,b)=>BZ[a][3]-BZ[b][3]);
+ for(const k of props){if(bs.cash[id]>=0)break;bs.mort[k]=1;bs.cash[id]+=BZ[k][3]/2;mort++}
+ if(sold||mort)bLog(bs,`${nameOf(id)} raised cash: ${sold?sold+" house(s) sold ":""}${mort?mort+" property(s) mortgaged":""}`)}
+function bzPay(bs,id,amt,to){if(bs.out[id]||amt<=0)return;bs.cash[id]-=amt;let got=amt;if(bs.cash[id]<0)bzRaise(bs,id);
+ if(bs.cash[id]<0){got=Math.max(0,amt+bs.cash[id]);bzBankrupt(bs,id)}if(to&&!bs.out[to])bs.cash[to]+=got}
+function bzBankrupt(bs,id){const si=bs.order.indexOf(id);bs.out[id]=1;bs.cash[id]=0;bs.outs.push(id);
+ for(const k of Object.keys(bs.own))if(bs.own[k]===si){delete bs.own[k];delete bs.h[k];delete bs.mort[k]}
+ bLog(bs,`💀 ${nameOf(id)} is bankrupt! Their properties go back to the bank`);
+ if(bs.order.filter(o=>!bs.out[o]).length<=1)bzFinish(bs)}
+function bzFinish(bs){if(bs.done)return;const act=bs.order.filter(o=>!bs.out[o]).sort((a,b)=>bzNW(bs,b)-bzNW(bs,a));bs.ranks=act.concat(bs.outs.slice().reverse());
+ bLog(bs,"Game over! Net worth: "+act.map(o=>`${nameOf(o)} ₹${bzNW(bs,o)}`).join(", "));finishBoard()}
+function bzJail(bs,id){bs.pos[id]=10;bs.jail[id]=1;bs.again=false;bs.dbl=0;bs.need="act";bLog(bs,`🚔 ${nameOf(id)} went to jail`)}
+function bzNext(bs){if(bs.done)return;const n=bs.order.length;let t=bs.turn;for(let k=0;k<n;k++){t=(t+1)%n;if(t===0)bs.lap++;if(!bs.out[bs.order[t]])break}
+ bs.turn=t;bs.dbl=0;bs.again=false;bs.need="roll";bs.card=null;bs.offer=null;if(bs.lap>=bs.maxLap)bzFinish(bs)}
+function bzLand(bs,id,ds){const i=bs.pos[id],c=BZ[i],si=bs.order.indexOf(id),nm=nameOf(id);bs.need="act";
+ if(["p","rail","util"].includes(c[2])){const o=bs.own[i];
+  if(o===undefined){if(bs.cash[id]>=c[3]){bs.need="buy";bs.offer=i}else bLog(bs,`${nm} can't afford ${c[0]} (₹${c[3]})`)}
+  else if(o!==si){const r=bzRent(bs,i,ds);if(r){const oid=bs.order[o];bLog(bs,`${nm} paid ₹${r} rent to ${nameOf(oid)} for ${c[0]}`);bzPay(bs,id,r,oid)}else if(bs.mort[i])bLog(bs,`${c[0]} is mortgaged, no rent`)}}
+ else if(c[2]==="tax"){bLog(bs,`${nm} paid ₹${c[3]} ${c[0]}`);bzPay(bs,id,c[3],null)}
+ else if(c[2]==="gojail")bzJail(bs,id);
+ else if(c[2]==="chance"||c[2]==="chest"){const [t,e]=BZCARDS[Math.floor(Math.random()*BZCARDS.length)];bs.card=`${c[0]} card: ${t}`;bLog(bs,`🃏 ${nm}: ${t}`);
+  if(e.cash>0)bs.cash[id]+=e.cash;if(e.cash<0)bzPay(bs,id,-e.cash,null);
+  if(e.each)bs.order.forEach(o=>{if(o===id||bs.out[o]||bs.out[id])return;if(e.each>0)bzPay(bs,o,e.each,id);else bzPay(bs,id,-e.each,o)});
+  if(e.rep){let n=0;for(const k in bs.h)if(bs.own[k]===si&&bs.h[k])n+=bs.h[k]===5?115:40*bs.h[k];if(n)bzPay(bs,id,n,null)}
+  if(e.jail)return bzJail(bs,id);
+  if(e.to!==undefined){if(e.to<i){bs.cash[id]+=200}bs.pos[id]=e.to;return bzLand(bs,id,ds)}
+  if(e.back){bs.pos[id]=(i+37)%40;return bzLand(bs,id,ds)}
+  if(e.rail){let j=i;do j=(j+1)%40;while(BZ[j][2]!=="rail");if(j<i)bs.cash[id]+=200;bs.pos[id]=j;return bzLand(bs,id,ds)}}}
+function bzInput(bs,id,v){const si=bs.turn,nm=nameOf(id);
+ if(v.build!==undefined){const i=+v.build;if((bs.need==="roll"||bs.need==="act")&&bzCanBuild(bs,i,si)){bs.cash[id]-=BZH[BZ[i][4]];bs.h[i]=(bs.h[i]||0)+1;bLog(bs,`🏗️ ${nm} built ${bs.h[i]===5?"a hotel":"a house"} in ${BZ[i][0]}`)}return publish()}
+ if(v.mort!==undefined){const i=+v.mort;if((bs.need==="roll"||bs.need==="act")&&bs.own[i]===si&&bzCanMort(bs,i)){bs.mort[i]=1;bs.cash[id]+=BZ[i][3]/2;bLog(bs,`${nm} mortgaged ${BZ[i][0]} for ₹${BZ[i][3]/2}`)}return publish()}
+ if(v.unmort!==undefined){const i=+v.unmort,cost=Math.round(BZ[i][3]*.55);if((bs.need==="roll"||bs.need==="act")&&bs.own[i]===si&&bs.mort[i]&&bs.cash[id]>=cost){delete bs.mort[i];bs.cash[id]-=cost;bLog(bs,`${nm} paid ₹${cost} to unmortgage ${BZ[i][0]}`)}return publish()}
+ if(v.payjail&&bs.need==="roll"&&bs.jail[id]&&bs.cash[id]>=50){bs.cash[id]-=50;bs.jail[id]=0;bLog(bs,`${nm} paid ₹50 to leave jail`);return publish()}
+ if(v.buy!==undefined&&bs.need==="buy"){const i=bs.offer;if(v.buy&&bs.cash[id]>=BZ[i][3]&&bs.own[i]===undefined){bs.cash[id]-=BZ[i][3];bs.own[i]=si;bLog(bs,`🏠 ${nm} bought ${BZ[i][0]} for ₹${BZ[i][3]}`)}else bLog(bs,`${nm} passed on ${BZ[i][0]}`);bs.offer=null;bs.need="act";return publish()}
+ if(v.end&&bs.need==="act"){if(bs.again&&!bs.jail[id]){bs.need="roll";bs.card=null}else bzNext(bs);return publish()}
+ if(v.roll&&bs.need==="roll"){const a=rnd6(),b=rnd6(),ds=a+b,dbl=a===b;bs.last={id,d:a,d2:b};bs.card=null;
+  if(bs.jail[id]){if(dbl){bs.jail[id]=0;bLog(bs,`${nm} rolled doubles and walked out of jail`)}else{bs.jail[id]++;
+    if(bs.jail[id]>3){bs.jail[id]=0;bLog(bs,`${nm} paid ₹50 after 3 tries in jail`);bzPay(bs,id,50,null);if(bs.out[id]){bzNext(bs);return publish()}}
+    else{bLog(bs,`${nm} rolled ${a}+${b}, still in jail`);bs.need="act";bs.again=false;return publish()}}bs.again=false}
+  else if(dbl){bs.dbl++;if(bs.dbl>=3){bLog(bs,`${nm} rolled doubles three times!`);bzJail(bs,id);return publish()}bs.again=true}else bs.again=false;
+  let p=bs.pos[id]+ds;bLog(bs,`🎲 ${nm} rolled ${a}+${b}${dbl?" (doubles)":""} → ${BZ[p%40][0]}`);if(p>=40){p-=40;bs.cash[id]+=200;bLog(bs,`${nm} passed Start, +₹200`)}
+  bs.pos[id]=p;bzLand(bs,id,ds);if(bs.done)return;if(bs.out[id])bzNext(bs);return publish()}}
+function bzSVG(bs){const S=60;let g=`<rect width="660" height="660" fill="#fdf3dc"/>`;const IC={go:"🏁",chance:"❓",chest:"🎁",tax:"💸",rail:"🚂",jail:"🚔",free:"☕",gojail:"👮"};
+ BZ.forEach((c,i)=>{const [r,col]=bzXY(i),x=col*S,y=r*S,o=bs.own[i],hh=bs.h[i]||0,isP=c[2]==="p";
+  g+=`<g opacity="${bs.mort[i]?.4:1}"><rect x="${x}" y="${y}" width="${S}" height="${S}" fill="#fffaf0" stroke="#c9a46a"/>`;
+  if(isP)g+=`<rect x="${x}" y="${y}" width="${S}" height="14" fill="${BZG[c[4]]}"/>${hh?`<text x="${x+S/2}" y="${y+11}" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">${hh===5?"HOTEL":"■".repeat(hh)}</text>`:""}`;
+  else g+=`<text x="${x+S/2}" y="${y+27}" font-size="22" text-anchor="middle">${c[2]==="util"?(i===12?"⚡":"🚰"):IC[c[2]]}</text>`;
+  g+=`<text x="${x+S/2}" y="${y+(isP?33:44)}" font-size="${c[1].length>8?10.5:12.5}"${c[1].length>7?' textLength="54" lengthAdjust="spacingAndGlyphs"':""} text-anchor="middle" fill="#2b0f0a" font-weight="700">${esc(c[1])}</text>`;
+  if(c[3]&&c[2]!=="tax")g+=`<text x="${x+S/2}" y="${y+(isP?50:56)}" font-size="10.5" text-anchor="middle" fill="#7a3b16">₹${c[3]}</text>`;
+  g+=`</g>`;if(o!==undefined)g+=`<rect x="${x+2.5}" y="${y+2.5}" width="${S-5}" height="${S-5}" fill="none" stroke="${SEATC[o]}" stroke-width="5"/>`});
+ bs.order.forEach((id,si)=>{if(bs.out[id])return;const [r,col]=bzXY(bs.pos[id]),cx=col*S+12+(si%3)*18,cy=r*S+S-11-(si>2?15:0);
+  g+=`<circle cx="${cx}" cy="${cy}" r="8.5" fill="${SEATC[si]}" stroke="#fff" stroke-width="2.5"/>`});
+ g+=`<text x="330" y="215" font-size="54" text-anchor="middle" fill="#7a3b16" font-family="Georgia,serif" font-weight="700">BUSINESS</text><text x="330" y="250" font-size="18" text-anchor="middle" fill="#a0703a">Round ${Math.min(bs.lap+1,bs.maxLap)} of ${bs.maxLap}</text>`;
+ if(bs.last&&bs.last.d2)g+=`<text x="330" y="345" font-size="72" text-anchor="middle">${DIE[bs.last.d]}${DIE[bs.last.d2]}</text>`;
+ if(bs.card){const w=bs.card.split(" "),ls=[""];w.forEach(x=>{if((ls[ls.length-1]+" "+x).length>34)ls.push(x);else ls[ls.length-1]=(ls[ls.length-1]+" "+x).trim()});
+  g+=`<rect x="130" y="385" width="400" height="${30+ls.length*24}" rx="14" fill="#fff" stroke="#f6a91b" stroke-width="3"/>`+ls.map((l,k)=>`<text x="330" y="${414+k*24}" font-size="19" text-anchor="middle" fill="#2b0f0a">${esc(l)}</text>`).join("")}
+ return `<svg viewBox="0 0 660 660" class="bsvg">${g}</svg>`}
+function bzCtl(v,bs,mine,nm){const cur=bs.order[bs.turn],msi=bs.order.indexOf(me.id);let h="";
+ if(mine){if(bs.need==="buy"){const i=bs.offer,c=BZ[i];
+   h+=`<div class="offer"><b>${esc(c[0])}</b> is for sale for ₹${c[3]}. You have ₹${bs.cash[me.id]}.<br><small>${c[2]==="p"?`Rent ₹${bzBase(c[3])}, doubled when you own the whole colour set`:c[2]==="rail"?"Rent ₹25 to ₹200 depending on how many stations you own":"Rent is 4× or 10× the dice roll"}</small><div class="row"><button class="btn ok" data-bd="B:1">Buy for ₹${c[3]}</button><button class="btn ghost" data-bd="B:0">Skip</button></div></div>`}
+  else if(bs.need==="roll"){h+=`<button class="btn ok wide dice" data-bd="roll">🎲 Roll the dice</button>`;if(bs.jail[me.id])h+=`<p class="hint">🚔 You're in jail (attempt ${bs.jail[me.id]} of 3). Roll doubles to get out${bs.cash[me.id]>=50?`, or <button class="mini" data-bd="J">Pay ₹50 now</button>`:""}.</p>`}
+  else h+=`<button class="btn ok wide dice" data-bd="E">${bs.again&&!bs.jail[me.id]?"🎲 Doubles! Roll again":"End turn ➡️"}</button>`}
+ else if(!bs.done)h+=`<p class="turn">${esc(nm(cur))}'s turn${bs.need==="buy"?` (deciding on ${esc(BZ[bs.offer][0])})`:""}…</p>`;
+ if(msi>=0){const ps=BZ.map((c,i)=>i).filter(i=>bs.own[i]===msi),can=mine&&!bs.done&&bs.need!=="buy";
+  h+=`<label class="l">Your properties ${bs.out[me.id]?"(bankrupt)":`· ₹${bs.cash[me.id]} cash`}</label>`;
+  h+=ps.length?`<ul class="bzl">${ps.map(i=>{const c=BZ[i],hh=bs.h[i]||0;
+   const b=can&&bzCanBuild(bs,i,msi)?`<button class="mini" data-bd="H:${i}">+${hh===4?"🏨":"🏠"} ₹${BZH[c[4]]}</button>`:"";
+   const m=can&&bzMan&&bzCanMort(bs,i)?`<button class="mini" data-bd="M:${i}">Mortgage +₹${c[3]/2}</button>`:"";
+   const u=can&&bzMan&&bs.mort[i]?`<button class="mini" data-bd="U:${i}">Unmortgage ₹${Math.round(c[3]*.55)}</button>`:"";
+   return `<li><i style="background:${c[2]==="p"?BZG[c[4]]:"#888"}"></i><span>${esc(c[0])}${hh?` ${hh===5?"🏨":"🏠".repeat(hh)}`:""}${bs.mort[i]?" (mortgaged)":""}<small>${c[2]==="util"?"rent 4×/10× dice":`rent ₹${bzRent(bs,i,7)}`}</small></span><b>${b}${m}${u}</b></li>`}).join("")}</ul>${can?`<button class="mini" data-bd="X">${bzMan?"Hide mortgage options":"🔧 Mortgage / unmortgage"}</button>`:""}`:`<p class="hint" style="text-align:left">None yet. Land on a city to buy it. Own a full colour set to double the rent and build houses.</p>`}
+ return h}
+// ===== Chinese Checkers =====
+const CCD=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]],CCT=[[0,1],[2,-1],[1,1],[0,-1],[2,1],[1,-1]];
+const k3=k=>{const [x,y]=k.split(",").map(Number);return[x,y,-x-y]};
+function ccTri(c){for(let t=0;t<6;t++){const [a,s]=CCT[t],v=c[a]*s;if(v>=5&&v<=8&&[0,1,2].every(k=>k===a||(c[k]*s<=-1&&c[k]*s>=-4)))return t}return -1}
+const CCSET=(()=>{const s=[];for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++){const c=[x,y,-x-y];if(Math.abs(c[2])>8)continue;if(Math.max(...c.map(Math.abs))<=4||ccTri(c)>=0)s.push(x+","+y)}return s})();
+const CCS=new Set(CCSET),CCSEATS={1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};
+let ccSel=null,bzMan=false;
+function ccMoves(occ0,from){const occ=Object.assign({},occ0);delete occ[from];const [x,y]=from.split(",").map(Number),res=new Set(),K=(a,b)=>a+","+b;
+ CCD.forEach(([dx,dy])=>{const k=K(x+dx,y+dy);if(CCS.has(k)&&occ[k]===undefined)res.add(k)});
+ const seen=new Set([from]),q=[[x,y]];while(q.length){const [a,b]=q.shift();CCD.forEach(([dx,dy])=>{const m=K(a+dx,b+dy),t=K(a+2*dx,b+2*dy);
+  if(occ[m]!==undefined&&CCS.has(t)&&occ[t]===undefined&&!seen.has(t)){seen.add(t);res.add(t);q.push([a+2*dx,b+2*dy])}})}
+ return [...res]}
+function ccHome(bs,si){const t=(bs.tri[si]+3)%6;return Object.keys(bs.occ).filter(k=>bs.occ[k]===si&&ccTri(k3(k))===t).length}
+function ccProg(bs,si){const [a,s]=CCT[(bs.tri[si]+3)%6];return Object.keys(bs.occ).filter(k=>bs.occ[k]===si).reduce((n,k)=>n+k3(k)[a]*s,0)}
+function ccFinish(bs,winner){if(bs.done)return;const rest=bs.order.filter(o=>o!==winner).sort((a,b)=>ccProg(bs,bs.order.indexOf(b))-ccProg(bs,bs.order.indexOf(a)));bs.ranks=winner?[winner].concat(rest):rest;finishBoard()}
+function ccInput(bs,id,v){const si=bs.turn;if(typeof v.from!=="string"||typeof v.to!=="string"||bs.occ[v.from]!==si)return;if(!ccMoves(bs.occ,v.from).includes(v.to))return;
+ const [x1,y1]=v.from.split(",").map(Number),[x2,y2]=v.to.split(",").map(Number),jump=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),Math.abs(x2+y2-x1-y1))>1;
+ delete bs.occ[v.from];bs.occ[v.to]=si;bs.lastMove={from:v.from,to:v.to,si};bLog(bs,`${nameOf(id)} ${jump?"jumped":"stepped"} · ${ccHome(bs,si)}/10 home`);
+ const tgt=(bs.tri[si]+3)%6,tc=CCSET.filter(k=>ccTri(k3(k))===tgt);
+ if(tc.every(k=>bs.occ[k]!==undefined)&&tc.some(k=>bs.occ[k]===si)){bLog(bs,`🏆 ${nameOf(id)} filled the far corner!`);return ccFinish(bs,id)}
+ nextTurn(bs);return publish()}
+const CCXY=k=>{const [x,y,z]=k3(k);return[(x+z/2)*34.64,z*30]};
+function ccSVG(bs,mine){const own=mine?bs.turn:-1,dest=mine&&ccSel&&bs.occ[ccSel]===own?ccMoves(bs.occ,ccSel):[];let g="";
+ const tint={};bs.tri.forEach((t,si)=>{tint[t]=[SEATC[si],.3];if(tint[(t+3)%6]===undefined)tint[(t+3)%6]=[SEATC[si],.13]});
+ g+=`<polygon points="${[0,1,2,3,4,5].map(t=>{const a=Math.PI/3*t-Math.PI/2,b=a+Math.PI/6;return `${Math.cos(a)*268},${Math.sin(a)*268} ${Math.cos(b)*160},${Math.sin(b)*160}`}).join(" ")}" fill="#f3dfb5" stroke="#d8b47a" stroke-width="3"/>`;
+ if(bs.lastMove){const [a,b]=CCXY(bs.lastMove.from),[c,d]=CCXY(bs.lastMove.to);g+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${SEATC[bs.lastMove.si]}" stroke-width="4" stroke-dasharray="6 6" opacity=".7"/><circle cx="${a}" cy="${b}" r="13" fill="none" stroke="${SEATC[bs.lastMove.si]}" stroke-width="2" stroke-dasharray="3 3"/>`}
+ CCSET.forEach(k=>{const [x,y]=CCXY(k),t=ccTri(k3(k)),tn=tint[t];g+=`<circle cx="${x}" cy="${y}" r="9" fill="${tn?tn[0]:"#c9a46a"}" opacity="${tn?tn[1]+.15:.45}"/>`});
+ for(const k in bs.occ){const [x,y]=CCXY(k),si=bs.occ[k],sel=k===ccSel;
+  g+=`<g ${si===own?`data-bd="S:${k}" style="cursor:pointer"`:""}><circle cx="${x}" cy="${y}" r="${sel?15:13}" fill="${SEATC[si]}" stroke="${sel?"#ffd43b":"#fff"}" stroke-width="${sel?5:2.5}"/>${si===own&&!sel?`<circle cx="${x}" cy="${y}" r="17" fill="transparent"/>`:""}</g>`}
+ dest.forEach(k=>{const [x,y]=CCXY(k);g+=`<g data-bd="D:${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="#ffe066" stroke="#f08c00" stroke-width="3"><animate attributeName="r" values="10;14;10" dur="1s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="17" fill="transparent"/></g>`});
+ return `<svg viewBox="-285 -285 570 570" class="bsvg">${g}</svg>`}
 
 function board(){const v=V;if(!v||v.phase==="lobby"){boardEl.innerHTML="";return}
  boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":v.mode==="draw"?"<i>🎨</i>":v.mode==="wave"?"<i>💡</i>":v.mode==="who"?"<i>🎭</i>":"<i>🎭</i>"):""}</div>`).join('')}
@@ -2577,7 +2719,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>Ludo, Snakes & Ladders, Dots & Boxes</span></button></div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>Business, Chinese Checkers, Ludo & more</span></button></div>
   <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?isGeo(k):H.game==="party"?isParty(k):H.game==="board"?isBoard(k):!isGeo(k)&&!isParty(k)&&!isBoard(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
   <label class="l">Number of ${H.game==="geo"?"places":H.game==="party"?"rounds":H.game==="board"?"matches":"films"}</label><div class="seg">${(H.game==="board"?[1,2,3]:[5,10,15,20]).map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
@@ -2586,7 +2728,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent="Copied ✓"}catch(e){const r=document.createRange();r.selectNodeContents($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent="Selected, copy it"}};
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;delete H.players[id];H.order=H.order.filter(x=>x!==id);pub("/p/"+id,null,true);publish()});
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;publish()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":H.game==="board"?"ludo":"ladder";if(H.game==="board")H.films=1;else if(H.films<5)H.films=5;publish()});
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":H.game==="board"?"business":"ladder";if(H.game==="board")H.films=1;else if(H.films<5)H.films=5;publish()});
   app.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>{H.era=b.dataset.era;publish()});
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{H.films=+b.dataset.f;publish()});
   $('go').onclick=startGame;return}
@@ -2594,8 +2736,8 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   $('again').onclick=startGame;$('lob').onclick=()=>{H.phase="lobby";H.lastAward=null;publish()};return}
  const ids=H.order.filter(id=>H.players[id]);
  if(isBoard(H.mode)){const bs=H.bs;
-  if(H.phase==="clue"){hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><p class="hint" style="text-align:left">If someone is away, skip their turn.</p><div class="row"><button class="btn ghost" id="skp">Skip ${esc(nameOf(bs.order[bs.turn]))}'s turn</button><button class="btn ghost" id="end">End game</button></div></section>`;
-   $('skp').onclick=()=>boardInput(me.id,{skip:1});$('end').onclick=()=>{H.phase="end";publish()};return}
+  if(H.phase==="clue"){hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><p class="hint" style="text-align:left">If someone is away, skip their turn.</p><div class="row"><button class="btn ghost" id="skp">Skip ${esc(nameOf(bs.order[bs.turn]))}'s turn</button><button class="btn ghost" id="end">${H.mode==="business"?"End now (richest wins)":H.mode==="checkers"?"End now (most progress wins)":"End game"}</button></div></section>`;
+   $('skp').onclick=()=>boardInput(me.id,{skip:1});$('end').onclick=()=>{if(H.mode==="business")return bzFinish(bs);if(H.mode==="checkers")return ccFinish(bs,null);H.phase="end";publish()};return}
   hostBox.innerHTML=`<section class="ticket"><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":"Next match"}</button></section>`;$('nx').onclick=nextFilm;return}
  if(isGeo(H.mode)||AUTO(H.mode)){const geo=isGeo(H.mode);
   if(H.phase==="clue"){const el=H.mode==="wave"?ids.filter(id=>id!==H.puz.giver):ids,done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
