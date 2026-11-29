@@ -136,6 +136,18 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .pc{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border:1.5px solid #ead1a0;border-radius:99px;background:#fff;cursor:pointer;font-weight:600}.pc.sel{outline:3px solid #1971c2}
 .pc i{font-style:normal;color:#fff;font-size:10px;width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800}
 .setr em{font-style:normal;font-weight:800;font-size:12px}.offer{padding:4px 12px 12px}.offer .deed{margin-top:8px}
+.bzdark{background:#17112a;color:#ece6ff;box-shadow:0 14px 30px #0007,inset 0 0 0 2px #3a2d5c}.bzdark .meta,.bzdark .l{color:#b9a8e8}.bzdark .hint{color:#a99cd0}.bzdark .turn{color:#fff}
+.bzdark .bzpr{background:#221a3a;border-color:#3a2d5c;color:#fff}.bzdark .bzpr.on{border-color:#a78bfa;box-shadow:0 0 0 3px #7c3aed66}.bzdark .bzpr small,.bzdark .bztool{color:#a99cd0}
+.bzdark .deed{background:#221a3a;border-color:#3a2d5c}.bzdark .rt td{border-color:#3a2d5c}.bzdark .rt tr.cur{background:#5b3fb0}.bzdark .dm{color:#b9a8e8}.bzdark .dp{color:#fff}
+.bzdark .pc{background:#221a3a;border-color:#3a2d5c;color:#ece6ff}.bzdark .pc.sel{outline:none;background:#5b3fb0;border-color:#a78bfa}.bzdark .pc i{width:12px;height:12px}
+.bzdark .bzl li{border-color:#3a2d5c}.bzdark .bzl li small{color:#a99cd0}.bzdark .mini{background:#2f2550;color:#fff;border-color:#5b4a8a}.bzdark .mini.ok{background:#2f9e44;border-color:#2f9e44}
+.bzdark .blog li{color:#a99cd0;border-color:#3a2d5c}.bzdark .blog li:first-child{color:#fff}.bzdark .offer{background:#221a3a}.bzdark .btn.ghost{color:#fff;border-color:#8b78c9;background:transparent}
+.bzdark .bzw .bsvg{background:#120c20}.bzsec{background:#1f1836;border:1px solid #3a2d5c;border-radius:14px;padding:10px 12px;margin-top:12px}.sech{display:flex;justify-content:space-between;align-items:center}
+.trc{background:#2a2145;border:1px solid #3a2d5c;border-radius:12px;padding:10px;margin-top:8px}.trc.inc{border:2px solid #f6a91b}.trc.new{border:2px solid #a78bfa}
+.trh{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:6px}.trb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trb>div{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.trb small{width:100%;color:#a99cd0;font-weight:700}.trb em{color:#7d70a8;font-size:13px}.pc.cash{background:#2b8a3e!important;border-color:#2b8a3e!important;color:#fff}
+.stp{display:flex;align-items:center;gap:4px;width:100%;margin-top:8px;flex-wrap:nowrap}.stp small{width:auto!important;margin-right:2px}.stp .mini{margin:0;padding:4px 11px;font-size:16px;line-height:1}.stp b{min-width:46px;text-align:center}
+.trc .row{margin-top:8px;gap:6px;justify-content:flex-start}.trbanner{background:#f6a91b;color:#2b0f0a;font-weight:800;border-radius:12px;padding:10px 12px;margin-top:10px;text-align:center}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -2398,6 +2410,7 @@ function bLog(bs,s){bs.log.unshift(s);bs.log=bs.log.slice(0,6)}
 function nextTurn(bs){bs.turn=(bs.turn+1)%bs.order.length;bs.sixes=0;if(H.mode==="ludo")bs.need="roll"}
 function boardInput(id,v){const bs=H.bs;if(!bs||H.phase!=="clue"||bs.done||!v)return;const cur=bs.order[bs.turn];
  if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");if(H.mode==="business")bzNext(bs);else nextTurn(bs);return publish()}
+ if(H.mode==="business"&&(v.trade||v.tact))return bzTrade(bs,id,v);
  if(id!==cur)return;if(H.mode==="business")return bzInput(bs,id,v);if(H.mode==="checkers")return ccInput(bs,id,v);
  if(H.mode==="snakes"&&v.roll){const d=rnd6();let p=bs.pos[id]+d,msg=`${nameOf(id)} rolled ${d}`;
   if(p>100){p=100-(p-100);msg+=", bounced back"}
@@ -2459,9 +2472,10 @@ function renderBoard(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if
  else ctl=`<p class="turn">${esc(nm(cur))}'s turn${v.mode==="ludo"&&bs.need==="pick"?" (choosing a token)":""}…</p>`;
  const last=bs.last&&bs.last.d&&v.mode!=="business"?`<div class="die">${DIE[bs.last.d]}</div>`:"";if(v.mode==="business")ctl+=bzCtl(v,bs,mine,nm);
  app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(a==="roll")sendBoard({roll:1});else if(a.startsWith("L:"))sendBoard({line:a.slice(2)});else if(a.startsWith("T:"))sendBoard({tok:+a.slice(2)});
+  else if(a[0]==="Q")bzTradeClick(a.slice(2));
   else{const k=a.slice(2);if(a[0]==="B")sendBoard({buy:k==="1"?1:0});else if(a[0]==="H")sendBoard({build:+k});else if(a[0]==="M")sendBoard({mort:+k});else if(a[0]==="U")sendBoard({unmort:+k});else if(a==="E")sendBoard({end:1});else if(a==="J")sendBoard({payjail:1});else if(a==="X"){bzMan=!bzMan;renderBoard(V)}else if(a==="Z"){bzZoom=!bzZoom;bzFocus="";renderBoard(V)}else if(a[0]==="I"){bzInfo=bzInfo===+k?null:+k;renderBoard(V);if(bzInfo!=null){const c=document.querySelector(".infocard");if(c&&b.closest("svg"))c.scrollIntoView({behavior:"smooth",block:"nearest"})}}
   else if(a[0]==="S"){ccSel=ccSel===k?null:k;renderBoard(V)}else if(a[0]==="D"&&ccSel){const f=ccSel;ccSel=null;sendBoard({from:f,to:k})}}};
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Match ${v.round}/${v.total}</span><span>1st +5 · 2nd +3 · 3rd +1</span></div>${v.mode==="business"?bzPlayers(bs,nm):legend}<div class="bwrap${v.mode==="business"?" bzw"+(bzZoom?" zoom":""):""}">${svg}${last}</div>${ctl}
+ app.innerHTML=`<section class="ticket${v.mode==="business"?" bzdark":""}"><div class="meta"><span>${esc(m.n)} · Match ${v.round}/${v.total}</span><span>1st +5 · 2nd +3 · 3rd +1</span></div>${v.mode==="business"?bzPlayers(bs,nm):legend}<div class="bwrap${v.mode==="business"?" bzw"+(bzZoom?" zoom":""):""}">${svg}${last}</div>${ctl}
   ${bs.log.length?`<ul class="blog">${bs.log.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`:""}</section>`;
  if(v.mode==="business")bzAfter(bs);
  if(mine&&!V._bp){V._bp=1;beep(880,.08)}hostPanel()}
@@ -2567,51 +2581,90 @@ let bzInfo=null;
 const BZTOK=["🛺","🚗","🏍️","🚌","🚲","✈️"];let bzZoom=false,bzFocus="",bzScroll={l:0,t:0};
 function bzRect(i){const C=90,S=60;if(i===0)return{x:630,y:630,w:C,h:C,s:0,c:1};if(i<10)return{x:630-i*S,y:630,w:S,h:C,s:0};if(i===10)return{x:0,y:630,w:C,h:C,s:1,c:1};
  if(i<20)return{x:0,y:630-(i-10)*S,w:C,h:S,s:1};if(i===20)return{x:0,y:0,w:C,h:C,s:2,c:1};if(i<30)return{x:90+(i-21)*S,y:0,w:S,h:C,s:2};if(i===30)return{x:630,y:0,w:C,h:C,s:3,c:1};return{x:630,y:90+(i-31)*S,w:C,h:S,s:3}}
-function bzSVG(bs,nm){const cur=bs.order[bs.turn],IC={go:"🏁",chance:"❓",chest:"🎁",tax:"💸",rail:"🚂",jail:"🚔",free:"☕",gojail:"👮"},B=17,O=15;
- let g=`<defs><pattern id="hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="3" height="8" fill="#0005"/></pattern>
- <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".45"/></filter>
- <radialGradient id="ctr" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f3dfb5"/></radialGradient></defs>
- <rect width="720" height="720" rx="18" fill="#3b1d10"/><rect x="92" y="92" width="536" height="536" rx="6" fill="url(#ctr)"/>`;
- BZ.forEach((c,i)=>{const R=bzRect(i),{x,y,w,h,s}=R,o=bs.own[i],ow=o!==undefined,hh=bs.h[i]||0,isP=c[2]==="p",P=2;
-  const X=x+P,Y=y+P,W=w-2*P,Hh=h-2*P;
-  g+=`<g data-bd="I:${i}" style="cursor:pointer"><rect x="${X}" y="${Y}" width="${W}" height="${Hh}" rx="5" fill="${ow?SEATC[o]:"#fffaf0"}" fill-opacity="${ow?.2:1}"/>${ow?`<rect x="${X}" y="${Y}" width="${W}" height="${Hh}" rx="5" fill="#fff" fill-opacity=".72"/><rect x="${X}" y="${Y}" width="${W}" height="${Hh}" rx="5" fill="${SEATC[o]}" fill-opacity=".22"/>`:""}`;
-  // content box (excluding band/owner strip)
-  let cx=X,cy=Y,cw=W,ch=Hh;
-  if(isP&&!R.c){let bx=X,by=Y,bw=W,bh=Hh;if(s===0){bh=B;cy+=B;ch-=B}else if(s===2){by=Y+Hh-B;bh=B;ch-=B}else if(s===1){bx=X+W-B;bw=B;cw-=B}else{bw=B;cx+=B;cw-=B}
-   g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="${BZG[c[4]]}"/>`;
-   const vert=s===1||s===3;
-   if(hh===5)g+=vert?`<rect x="${bx+3}" y="${by+bh/2-13}" width="${bw-6}" height="26" rx="2" fill="#e03131" stroke="#fff" stroke-width="1.5"/>`:`<rect x="${bx+bw/2-13}" y="${by+3}" width="26" height="${bh-6}" rx="2" fill="#e03131" stroke="#fff" stroke-width="1.5"/>`;
-   else for(let k=0;k<hh;k++)g+=vert?`<rect x="${bx+3.5}" y="${by+4+k*13}" width="${bw-7}" height="10" rx="1.5" fill="#2f9e44" stroke="#fff" stroke-width="1.5"/>`:`<rect x="${bx+4+k*13}" y="${by+3.5}" width="10" height="${bh-7}" rx="1.5" fill="#2f9e44" stroke="#fff" stroke-width="1.5"/>`}
-  if(ow&&!R.c){let sx=cx,sy=cy,sw=cw,sh=ch;if(s===0){sy=cy+ch-O;sh=O;ch-=O}else if(s===2){sh=O;cy+=O;ch-=O}else if(s===1){sw=O;cx+=O;cw-=O}else{sx=cx+cw-O;sw=O;cw-=O}
-   g+=`<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="3" fill="${SEATC[o]}"/><text x="${sx+sw/2}" y="${sy+sh/2+4.5}" font-size="12" text-anchor="middle">${BZTOK[o]}</text>`}
+function bzDie(x,y,n,rot){const P={1:[[.5,.5]],2:[[.27,.27],[.73,.73]],3:[[.27,.27],[.5,.5],[.73,.73]],4:[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],5:[[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],6:[[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]]}[n]||[];
+ return `<g transform="rotate(${rot} ${x+36} ${y+36})" filter="url(#sh)"><rect x="${x}" y="${y}" width="72" height="72" rx="17" fill="#fff"/><rect x="${x}" y="${y+48}" width="72" height="24" rx="12" fill="#e9e4f5" opacity=".6"/>${P.map(([a,b])=>`<circle cx="${x+a*72}" cy="${y+b*72}" r="7" fill="#1e1530"/>`).join("")}</g>`}
+function bzSVG(bs,nm){const cur=bs.order[bs.turn],IC={go:"🏁",chance:"❓",chest:"🎁",tax:"💸",rail:"✈️",jail:"🚔",free:"🏖️",gojail:"👮"},B=19;
+ let g=`<defs><pattern id="hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="3" height="8" fill="#0007"/></pattern>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".5"/></filter>
+ <radialGradient id="ctr" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a1f48"/><stop offset="1" stop-color="#160f27"/></radialGradient>
+ <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f6a91b"/></linearGradient></defs>
+ <rect width="720" height="720" rx="18" fill="#120c20"/><rect x="92" y="92" width="536" height="536" rx="10" fill="url(#ctr)"/>`;
+ BZ.forEach((c,i)=>{const R=bzRect(i),{s}=R,o=bs.own[i],ow=o!==undefined,hh=bs.h[i]||0,isP=c[2]==="p",buy=["p","rail","util"].includes(c[2]),P=2,X=R.x+P,Y=R.y+P,W=R.w-2*P,H=R.h-2*P;
+  g+=`<g data-bd="I:${i}" style="cursor:pointer"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="7" fill="#2a2145"/>${ow?`<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="7" fill="${SEATC[o]}" opacity=".28"/>`:""}`;
+  let cx=X,cy=Y,cw=W,ch=H;
+  if(buy&&!R.c){let bx=X,by=Y,bw=W,bh=H,rot=0;if(s===0){by=Y+H-B;bh=B;ch-=B}else if(s===2){bh=B;cy+=B;ch-=B}else if(s===1){bw=B;cx+=B;cw-=B;rot=-90}else{bx=X+W-B;bw=B;cw-=B;rot=90}
+   const col=isP?BZG[c[4]]:"#4a3d78",tx=bx+bw/2,ty=by+bh/2;
+   g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="${ow?SEATC[o]:col}"/>${ow&&isP?`<rect x="${s===1?bx+bw-5:s===3?bx:bx}" y="${s===0?by:s===2?by+bh-5:by}" width="${s===1||s===3?5:bw}" height="${s===1||s===3?bh:5}" fill="${col}"/>`:""}`;
+   const lab=ow?`${BZTOK[o]}${hh?(hh===5?" 🏨":" 🏠"+(hh>1?"×"+hh:"")):""}`:`₹${c[3]}`;
+   g+=`<text x="${tx}" y="${ty+4.5}" font-size="${ow?12:12.5}" text-anchor="middle" fill="#fff" font-weight="800" transform="rotate(${rot} ${tx} ${ty})">${lab}</text>`}
+  if(ow&&!R.c)g+=`<rect x="${X+1}" y="${Y+1}" width="${W-2}" height="${H-2}" rx="7" fill="none" stroke="${SEATC[o]}" stroke-width="2.5"/>`;
   const mx=cx+cw/2,my=cy+ch/2,long=c[1].length>7;
-  if(R.c){g+=`<text x="${mx}" y="${my+2}" font-size="34" text-anchor="middle">${IC[c[2]]}</text><text x="${mx}" y="${my+30}" font-size="13" text-anchor="middle" fill="#2b0f0a" font-weight="800">${esc(c[1].toUpperCase())}</text>`}
+  if(R.c)g+=`<text x="${mx}" y="${my+4}" font-size="36" text-anchor="middle">${IC[c[2]]}</text><text x="${mx}" y="${my+32}" font-size="12.5" text-anchor="middle" fill="#fff" font-weight="800">${esc(c[1].toUpperCase())}</text>`;
   else{const icon=!isP?(c[2]==="util"?(i===12?"⚡":"🚰"):IC[c[2]]):"";
-   if(icon)g+=`<text x="${mx}" y="${my-6}" font-size="22" text-anchor="middle">${icon}</text>`;
-   g+=`<text x="${mx}" y="${icon?my+14:my-2}" font-size="${long?11:12.5}"${long?` textLength="${Math.min(cw-4,54)}" lengthAdjust="spacingAndGlyphs"`:""} text-anchor="middle" fill="#2b0f0a" font-weight="800">${esc(c[1])}</text>`;
-   if(c[3]&&c[2]!=="tax"&&!ow)g+=`<text x="${mx}" y="${icon?my+27:my+14}" font-size="11" text-anchor="middle" fill="#8a5a2a" font-weight="600">₹${c[3]}</text>`;
-   else if(ow&&isP)g+=`<text x="${mx}" y="${my+14}" font-size="10.5" text-anchor="middle" fill="${SEATC[o]}" font-weight="800">₹${bzRent(bs,i,7)}</text>`}
-  if(bs.mort[i])g+=`<rect x="${X}" y="${Y}" width="${W}" height="${Hh}" rx="5" fill="url(#hatch)"/>`;
-  g+=`</g>`;R.mx=mx;R.my=my;bzRect["m"+i]=[mx,my]});
- if(!bs.done&&cur){const R=bzRect(bs.pos[cur]);g+=`<rect x="${R.x+1}" y="${R.y+1}" width="${R.w-2}" height="${R.h-2}" rx="6" fill="none" stroke="#ffd43b" stroke-width="5"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></rect>`}
- if(bzInfo!=null){const R=bzRect(bzInfo);g+=`<rect x="${R.x+1}" y="${R.y+1}" width="${R.w-2}" height="${R.h-2}" rx="6" fill="none" stroke="#4dabf7" stroke-width="4" stroke-dasharray="8 4"/>`}
- const SP=[[0,0],[-14,-10],[14,10],[-14,10],[14,-10],[0,14]],cnt={},at={};bs.order.forEach(id=>{if(!bs.out[id]){const p=bs.pos[id];at[p]=(at[p]||0)+1}});
- bs.order.forEach((id,si)=>{if(bs.out[id])return;const p=bs.pos[id],k=cnt[p]=(cnt[p]||0)+1,[mx,my]=bzRect["m"+p],n=at[p],off=n===1?[0,0]:[[-13,-9],[13,9],[-13,9],[13,-9],[0,0],[0,16]][k-1],tx=mx+off[0],ty=my+off[1]+(n===1?-2:0),isCur=id===cur&&!bs.done,r=n>2?12:15;
+   if(icon)g+=`<text x="${mx}" y="${my-3}" font-size="22" text-anchor="middle">${icon}</text>`;
+   g+=`<text x="${mx}" y="${icon?my+17:my+4}" font-size="${long?11:12.5}"${long?` textLength="${Math.min(cw-6,52)}" lengthAdjust="spacingAndGlyphs"`:""} text-anchor="middle" fill="#f1ecff" font-weight="700">${esc(c[1])}</text>`;
+   if(ow&&isP&&!bs.mort[i])g+=`<text x="${mx}" y="${my+19}" font-size="10" text-anchor="middle" fill="#cfc4f2">rent ₹${bzRent(bs,i,7)}</text>`}
+  if(bs.mort[i])g+=`<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="7" fill="url(#hatch)"/>`;
+  g+=`</g>`;bzRect["m"+i]=[mx,my]});
+ if(!bs.done&&cur){const R=bzRect(bs.pos[cur]);g+=`<rect x="${R.x+1}" y="${R.y+1}" width="${R.w-2}" height="${R.h-2}" rx="8" fill="none" stroke="#ffd43b" stroke-width="5"><animate attributeName="stroke-opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/></rect>`}
+ if(bzInfo!=null){const R=bzRect(bzInfo);g+=`<rect x="${R.x+1}" y="${R.y+1}" width="${R.w-2}" height="${R.h-2}" rx="8" fill="none" stroke="#74c0fc" stroke-width="4" stroke-dasharray="8 4"/>`}
+ const cnt={},at={};bs.order.forEach(id=>{if(!bs.out[id]){const p=bs.pos[id];at[p]=(at[p]||0)+1}});
+ bs.order.forEach((id,si)=>{if(bs.out[id])return;const p=bs.pos[id],k=cnt[p]=(cnt[p]||0)+1,[mx,my]=bzRect["m"+p],n=at[p],off=n===1?[0,0]:[[-13,-9],[13,9],[-13,9],[13,-9],[0,0],[0,16]][k-1],tx=mx+off[0],ty=my+off[1],isCur=id===cur&&!bs.done,r=n>2?12:15;
   g+=`<g pointer-events="none" filter="url(#sh)">${isCur?`<animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur=".9s" repeatCount="indefinite"/>`:""}<circle cx="${tx}" cy="${ty}" r="${r}" fill="${SEATC[si]}" stroke="${id===me.id?"#ffd43b":"#fff"}" stroke-width="${id===me.id?4:3}"/><text x="${tx}" y="${ty+r*.42}" font-size="${r*1.2}" text-anchor="middle">${BZTOK[si]}</text></g>`});
- g+=`<text x="360" y="178" font-size="50" text-anchor="middle" fill="#7a3b16" font-family="Georgia,serif" font-weight="700" letter-spacing="3">BUSINESS</text><text x="360" y="206" font-size="17" text-anchor="middle" fill="#a0703a">Round ${Math.min(bs.lap+1,bs.maxLap)} of ${bs.maxLap}</text>`;
- if(!bs.done&&cur){const t=cur===me.id?"Your turn!":`${nm(cur)}'s turn`,w=Math.min(480,t.length*13+90);g+=`<rect x="${360-w/2}" y="226" width="${w}" height="48" rx="24" fill="${SEATC[bs.turn]}" filter="url(#sh)"/><text x="360" y="258" font-size="22" text-anchor="middle" fill="#fff" font-weight="800">${BZTOK[bs.turn]} ${esc(t)}</text>`}
- if(bs.last&&bs.last.d2)g+=`<text x="360" y="372" font-size="80" text-anchor="middle" fill="#2b0f0a">${DIE[bs.last.d]}${DIE[bs.last.d2]}</text>`;
+ g+=`<text x="360" y="146" font-size="40" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-weight="800" letter-spacing="4">BUSINESS</text><text x="360" y="170" font-size="15" text-anchor="middle" fill="#a99cd0">Round ${Math.min(bs.lap+1,bs.maxLap)} of ${bs.maxLap}</text>`;
+ if(!bs.done&&cur){const t=cur===me.id?"Your turn!":`${nm(cur)}'s turn`,w=Math.min(420,t.length*13+90);g+=`<rect x="${360-w/2}" y="186" width="${w}" height="44" rx="22" fill="${SEATC[bs.turn]}" filter="url(#sh)"/><text x="360" y="215" font-size="21" text-anchor="middle" fill="#fff" font-weight="800">${BZTOK[bs.turn]} ${esc(t)}</text>`}
+ if(bs.last&&bs.last.d2)g+=bzDie(278,250,bs.last.d,-9)+bzDie(370,250,bs.last.d2,7);
  const wrap=(s,n)=>{const ls=[""];s.split(" ").forEach(x=>{if((ls[ls.length-1]+" "+x).length>n)ls.push(x);else ls[ls.length-1]=(ls[ls.length-1]+" "+x).trim()});return ls};
- if(bs.card){const ls=wrap(bs.card,30);g+=`<rect x="150" y="405" width="420" height="${36+ls.length*26}" rx="14" fill="#fff" stroke="#f6a91b" stroke-width="3" filter="url(#sh)"/>`+ls.map((l,k)=>`<text x="360" y="${436+k*26}" font-size="20" text-anchor="middle" fill="#2b0f0a" font-weight="600">${esc(l)}</text>`).join("")}
- else if(bs.log[0])wrap(bs.log[0],32).slice(0,3).forEach((l,k)=>g+=`<text x="360" y="${430+k*28}" font-size="21" text-anchor="middle" fill="#2b0f0a" font-weight="700">${esc(l)}</text>`);
- g+=`<text x="360" y="600" font-size="15" text-anchor="middle" fill="#a0703a">Tap any square for details</text>`;
+ let yy=362;if(bs.card){const ls=wrap(bs.card,32);g+=`<rect x="150" y="${yy-4}" width="420" height="${26+ls.length*24}" rx="12" fill="#3b2d66" stroke="#f6a91b" stroke-width="2.5"/>`+ls.map((l,k)=>`<text x="360" y="${yy+20+k*24}" font-size="18" text-anchor="middle" fill="#fff" font-weight="600">${esc(l)}</text>`).join("");yy+=36+ls.length*24}
+ bs.log.slice(bs.card?1:0,bs.card?4:7).forEach((l,k)=>{const s=l.length>46?l.slice(0,45)+"…":l;g+=`<text x="360" y="${yy+16+k*25}" font-size="${k?14.5:17}" text-anchor="middle" fill="${k?"#b9a8e8":"#fff"}" opacity="${1-k*.12}" font-weight="${k?500:700}">${esc(s)}</text>`});
  return `<svg viewBox="0 0 720 720" class="bsvg bzsvg" style="${bzZoom?"width:220%;max-width:none":""}">${g}</svg>`}
+// ===== Trades =====
+let bzTr=null;
+function bzTradable(bs,i,s){return bs.own[i]===s&&!(BZ[i][2]==="p"&&bzGroup(BZ[i][4]).some(j=>bs.h[j]>0))}
+function bzTradeOK(bs,tr){const fs=bs.order.indexOf(tr.from),ts=bs.order.indexOf(tr.to);if(fs<0||ts<0||fs===ts||bs.out[tr.from]||bs.out[tr.to])return false;
+ return tr.give.every(i=>bzTradable(bs,i,fs))&&tr.get.every(i=>bzTradable(bs,i,ts))&&bs.cash[tr.from]>=tr.cg&&bs.cash[tr.to]>=tr.cr&&(tr.give.length+tr.get.length+tr.cg+tr.cr>0)}
+function bzTradeDesc(tr,nm){const L=(a,c)=>a.map(i=>BZ[i][0]).concat(c?["₹"+c]:[]).join(", ")||"nothing";return `${nm(tr.from)} gives ${L(tr.give,tr.cg)} ⇄ ${nm(tr.to)} gives ${L(tr.get,tr.cr)}`}
+function bzTrade(bs,id,v){bs.trades=bs.trades||[];if(bs.done)return;
+ if(v.trade){const t=v.trade,tr={tid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),from:id,to:String(t.to),give:[...new Set((t.give||[]).map(Number))],get:[...new Set((t.get||[]).map(Number))],cg:Math.max(0,Math.floor(+t.cg||0)),cr:Math.max(0,Math.floor(+t.cr||0))};
+  if(!bzTradeOK(bs,tr))return;bs.trades=bs.trades.filter(x=>!(x.from===id&&x.to===tr.to));bs.trades.push(tr);bLog(bs,`🤝 ${nameOf(id)} offered ${nameOf(tr.to)} a trade`);return publish()}
+ const tr=bs.trades.find(x=>x.tid===v.tid);if(!tr)return;const drop=()=>{bs.trades=bs.trades.filter(x=>x!==tr)};
+ if(v.tact==="cancel"&&tr.from===id){drop();bLog(bs,`${nameOf(id)} withdrew a trade offer`);return publish()}
+ if(v.tact==="decline"&&tr.to===id){drop();bLog(bs,`❌ ${nameOf(id)} declined ${nameOf(tr.from)}'s trade`);return publish()}
+ if(v.tact==="accept"&&tr.to===id){drop();if(!bzTradeOK(bs,tr)){bLog(bs,"That trade is no longer possible");return publish()}
+  const fs=bs.order.indexOf(tr.from),ts=bs.order.indexOf(tr.to);tr.give.forEach(i=>bs.own[i]=ts);tr.get.forEach(i=>bs.own[i]=fs);bs.cash[tr.from]+=tr.cr-tr.cg;bs.cash[tr.to]+=tr.cg-tr.cr;
+  bLog(bs,`✅ Trade done: ${bzTradeDesc(tr,nameOf)}`);bs.trades=bs.trades.filter(x=>bzTradeOK(bs,x));return publish()}}
+function bzTradeClick(k){const V0=V,bs=V0&&V0.board;if(!bs)return;const [a,b]=[k.split(":")[0],k.slice(k.indexOf(":")+1)];
+ if(a==="new")bzTr={to:null,give:[],get:[],cg:0,cr:0};else if(a==="x")bzTr=null;
+ else if(bzTr&&a==="to"){bzTr={to:b,give:[],get:[],cg:0,cr:0}}
+ else if(bzTr&&(a==="g"||a==="r")){const arr=a==="g"?bzTr.give:bzTr.get,i=+b,j=arr.indexOf(i);if(j>=0)arr.splice(j,1);else arr.push(i)}
+ else if(bzTr&&(a==="cg"||a==="cr")){const max=a==="cg"?bs.cash[me.id]:bs.cash[bzTr.to];bzTr[a]=Math.max(0,Math.min(max,(bzTr[a]||0)+(+b)))}
+ else if(bzTr&&a==="send"&&bzTr.to){sendBoard({trade:bzTr});bzTr=null}
+ else if(a==="acc"||a==="dec"||a==="can"){sendBoard({tid:b,tact:{acc:"accept",dec:"decline",can:"cancel"}[a]})}
+ renderBoard(V)}
+function bzTradesUI(bs,nm){const msi=bs.order.indexOf(me.id),live=msi>=0&&!bs.out[me.id]&&!bs.done,trs=(bs.trades||[]);let h=`<div class="bzsec"><div class="sech"><b>🤝 Trades</b>${live&&!bzTr&&bs.order.filter(o=>o!==me.id&&!bs.out[o]).length?`<button class="mini" data-bd="Q:new">+ Create trade</button>`:""}</div>`;
+ const chip=(i,sel,code)=>{const c=BZ[i];return `<span class="pc${sel?" sel":""}" data-bd="${code}"><i style="background:${c[2]==="p"?BZG[c[4]]:"#4a3d78"}"></i>${esc(c[0])}${bs.mort[i]?" ⛓️":""}</span>`};
+ if(!trs.length&&!bzTr)h+=`<p class="hint" style="text-align:left;margin:4px 0 0;font-size:13px">Swap cities and cash with others to complete your colour sets.</p>`;
+ trs.forEach(tr=>{const ok=bzTradeOK(bs,tr),inc=tr.to===me.id,out=tr.from===me.id;
+  h+=`<div class="trc${inc?" inc":""}"><div class="trh"><span>${BZTOK[bs.order.indexOf(tr.from)]} ${esc(nm(tr.from))}</span><span>⇄</span><span>${BZTOK[bs.order.indexOf(tr.to)]} ${esc(nm(tr.to))}</span></div>
+  <div class="trb"><div><small>${esc(nm(tr.from))} gives</small>${tr.give.map(i=>chip(i,0,"I:"+i)).join("")}${tr.cg?`<span class="pc cash">₹${tr.cg}</span>`:""}${!tr.give.length&&!tr.cg?"<em>nothing</em>":""}</div>
+  <div><small>${esc(nm(tr.to))} gives</small>${tr.get.map(i=>chip(i,0,"I:"+i)).join("")}${tr.cr?`<span class="pc cash">₹${tr.cr}</span>`:""}${!tr.get.length&&!tr.cr?"<em>nothing</em>":""}</div></div>
+  ${!ok?`<p class="hint" style="margin:6px 0 0">No longer possible</p>`:""}<div class="row">${inc&&ok?`<button class="mini ok" data-bd="Q:acc:${tr.tid}">✅ Accept</button>`:""}${inc?`<button class="mini" data-bd="Q:dec:${tr.tid}">❌ Decline</button>`:""}${out?`<button class="mini" data-bd="Q:can:${tr.tid}">Withdraw</button>`:""}${!inc&&!out?`<small class="hint">Waiting for ${esc(nm(tr.to))}</small>`:""}</div></div>`});
+ if(bzTr&&live){const others=bs.order.filter(o=>o!==me.id&&!bs.out[o]);
+  h+=`<div class="trc new"><div class="trh"><span>New trade with</span><button class="mini" data-bd="Q:x">✕</button></div><div class="setr">${others.map(o=>`<span class="pc${bzTr.to===o?" sel":""}" data-bd="Q:to:${o}">${BZTOK[bs.order.indexOf(o)]} ${esc(nm(o))}</span>`).join("")}</div>`;
+  if(bzTr.to){const ts=bs.order.indexOf(bzTr.to),myP=BZ.map((c,i)=>i).filter(i=>bzTradable(bs,i,msi)),thP=BZ.map((c,i)=>i).filter(i=>bzTradable(bs,i,ts));
+   const step=(key,val)=>`<div class="stp"><small>+ cash</small><button class="mini" data-bd="Q:${key}:-50">−</button><b>₹${val}</b><button class="mini" data-bd="Q:${key}:50">+</button></div>`;
+   h+=`<div class="trb"><div><small>You give</small>${myP.map(i=>chip(i,bzTr.give.includes(i),"Q:g:"+i)).join("")||"<em>No tradable cities</em>"}${step("cg",bzTr.cg)}</div>
+   <div><small>${esc(nm(bzTr.to))} gives</small>${thP.map(i=>chip(i,bzTr.get.includes(i),"Q:r:"+i)).join("")||"<em>No tradable cities</em>"}${step("cr",bzTr.cr)}</div></div>
+   <p class="hint" style="font-size:12px;margin:6px 0">Cities with houses in their colour set can't be traded.</p>
+   <button class="btn ok wide" data-bd="Q:send" ${bzTr.give.length+bzTr.get.length+bzTr.cg+bzTr.cr?"":"disabled"}>📨 Send offer</button>`}
+  h+=`</div>`}
+ return h+`</div>`}
 function bzAfter(bs){const w=document.querySelector(".bzw");if(!w)return;w.onscroll=()=>{bzScroll={l:w.scrollLeft,t:w.scrollTop}};if(!bzZoom)return;
  const cur=bs.order[bs.turn],key=bs.turn+":"+bs.pos[cur]+":"+bzZoom;
  if(key!==bzFocus){bzFocus=key;const svg=w.querySelector("svg"),R=bzRect(bs.pos[cur]),k=svg.clientWidth/720;w.scrollLeft=(R.x+R.w/2)*k-w.clientWidth/2;w.scrollTop=(R.y+R.h/2)*k-w.clientHeight/2;bzScroll={l:w.scrollLeft,t:w.scrollTop}}
  else{w.scrollLeft=bzScroll.l;w.scrollTop=bzScroll.t}}
-function bzPlayers(bs,nm){return `<div class="bzp">${bs.order.map((id,i)=>{const n=BZ.filter((c,j)=>bs.own[j]===i).length;
- return `<div class="bzpr${i===bs.turn&&!bs.done?" on":""}${bs.out[id]?" out":""}"><span class="av" style="background:${SEATC[i]}">${BZTOK[i]}</span><span class="nm">${esc(nm(id))}${id===me.id?" (you)":""}<small>${bs.out[id]?"Bankrupt 💀":`📍 ${esc(BZ[bs.pos[id]][0])}${bs.jail[id]?" · in jail 🚔":""}`}</small></span><span class="cs">${bs.out[id]?"—":"₹"+bs.cash[id]}<small>${n} propert${n===1?"y":"ies"}</small></span></div>`}).join("")}</div><div class="bztool"><span>${bzZoom?"Swipe to move around the board":"Tokens: "+bs.order.map((id,i)=>BZTOK[i]+" "+esc(nm(id))).join(" · ")}</span><button class="mini" data-bd="Z">${bzZoom?"🔎 Whole board":"🔍 Zoom in"}</button></div>`}
+function bzPlayers(bs,nm){const act=bs.order.filter(o=>!bs.out[o]),rich=act.length>1?act.reduce((a,o)=>bzNW(bs,o)>bzNW(bs,a)?o:a,act[0]):null;return `<div class="bzp">${bs.order.map((id,i)=>{const n=BZ.filter((c,j)=>bs.own[j]===i).length;
+ return `<div class="bzpr${i===bs.turn&&!bs.done?" on":""}${bs.out[id]?" out":""}"><span class="av" style="background:${SEATC[i]}">${BZTOK[i]}</span><span class="nm">${esc(nm(id))}${id===me.id?" (you)":""}${id===rich?" 👑":""}<small>${bs.out[id]?"Bankrupt 💀":`📍 ${esc(BZ[bs.pos[id]][0])}${bs.jail[id]?" · in jail 🚔":""}`}</small></span><span class="cs">${bs.out[id]?"—":"₹"+bs.cash[id]}<small>${n} propert${n===1?"y":"ies"}</small></span></div>`}).join("")}</div><div class="bztool"><span>${bzZoom?"Swipe to move around the board":"Tokens: "+bs.order.map((id,i)=>BZTOK[i]+" "+esc(nm(id))).join(" · ")}</span><button class="mini" data-bd="Z">${bzZoom?"🔎 Whole board":"🔍 Zoom in"}</button></div>`}
 function bzDeed(bs,i,nm,title){const c=BZ[i],o=bs.own[i],ow=o!==undefined;let body="";
  if(c[2]==="p"){const b=bzBase(c[3]),hh=bs.h[i]||0,rows=[["Rent",b],["With the full "+BZGN[c[4]]+" set",b*2],["With 1 house",b*4],["With 2 houses",b*11],["With 3 houses",b*28],["With 4 houses",b*36],["With a hotel",b*44]];
   const cur=bs.mort[i]?-1:hh?hh+1:(ow&&bzFull(bs,c[4],o)?1:0);
@@ -2633,9 +2686,10 @@ function bzCtl(v,bs,mine,nm){const cur=bs.order[bs.turn],msi=bs.order.indexOf(me
   else if(bs.need==="roll"){h+=`<button class="btn ok wide dice" data-bd="roll">🎲 Roll the dice</button>`;if(bs.jail[me.id])h+=`<p class="hint">🚔 You're in jail (attempt ${bs.jail[me.id]} of 3). Roll doubles to get out${bs.cash[me.id]>=50?`, or <button class="mini" data-bd="J">Pay ₹50 now</button>`:""}.</p>`}
   else h+=`<button class="btn ok wide dice" data-bd="E">${bs.again&&!bs.jail[me.id]?"🎲 Doubles! Roll again":"End turn ➡️"}</button>`}
  else if(!bs.done)h+=`<p class="turn"><span class="av sm" style="background:${SEATC[bs.turn]}">${BZTOK[bs.turn]}</span> ${esc(nm(cur))}'s turn${bs.need==="buy"?` · deciding on ${esc(BZ[bs.offer][0])}`:""}…</p>`;
+ const inc=(bs.trades||[]).filter(x=>x.to===me.id);if(inc.length&&!bs.done)h+=`<div class="trbanner">🤝 ${inc.map(x=>esc(nm(x.from))).join(", ")} sent you a trade offer. See Trades below ↓</div>`;
  const sel=bzInfo!=null?bzInfo:(mine&&bs.need==="buy")?null:(msi>=0&&!bs.out[me.id]?bs.pos[me.id]:null);
  if(sel!=null)h+=`<div class="infocard">${bzInfo!=null?`<button class="x" data-bd="I:${bzInfo}" aria-label="Close">✕</button>`:""}${bzDeed(bs,sel,nm,bzInfo!=null?(bs.pos[me.id]===sel?"📍 You are here":"Details"):"📍 You are here")}</div>`;
- h+=bzSets(bs,nm);
+ h+=bzTradesUI(bs,nm);h+=bzSets(bs,nm);
  if(msi>=0){const ps=BZ.map((c,i)=>i).filter(i=>bs.own[i]===msi),can=mine&&!bs.done&&bs.need!=="buy";
   h+=`<label class="l">Your properties ${bs.out[me.id]?"(bankrupt)":`· ₹${bs.cash[me.id]} cash`}</label>`;
   h+=ps.length?`<ul class="bzl">${ps.map(i=>{const c=BZ[i],hh=bs.h[i]||0;
