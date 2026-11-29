@@ -106,6 +106,10 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .tl .nm{flex:1;font-weight:700}.tl .n{font:400 22px/1 "Rozha One",serif;color:#a05a00;width:24px}.tl button{width:40px;height:40px;border-radius:10px;border:1px solid #d8b47a;background:#fffaf0;font-size:18px;cursor:pointer}
 .oo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oo button{min-height:72px;border-radius:12px;border:2px solid #d8b47a;background:#fffaf0;color:#2b0f0a;font:700 17px/1.2 "Anek Telugu",sans-serif;padding:10px;cursor:pointer}
 .oo button[aria-pressed=true]{background:var(--gold);border-color:#a05a00}.oo button.win{background:#d9f5e3;border-color:var(--ok)}.oo button.bad{background:#fde2e0;border-color:var(--bad)}
+.wvb{margin:14px 0 6px}.wvt{position:relative;height:46px;border-radius:23px;background:linear-gradient(90deg,#1d6fd8,#f3e3bd 50%,#e8590c);box-shadow:inset 0 2px 6px #0004}
+.wtg{position:absolute;top:-4px;bottom:-4px;width:18%;transform:translateX(-50%);border-radius:10px;background:repeating-linear-gradient(90deg,#1f8a4c55 0 3px,#1f8a4c22 3px 6px);border:2px solid #1f8a4c}
+.wmk{position:absolute;top:0;bottom:0;width:4px;transform:translateX(-50%);background:#2b0f0a;border-radius:2px}.wmk i{position:absolute;top:48px;left:50%;transform:translateX(-50%);font:600 12px "Anek Telugu",sans-serif;white-space:nowrap;color:#2b0f0a;font-style:normal}
+.wvl{display:flex;justify-content:space-between;margin-top:22px;font-weight:700;color:#7a3b16}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -114,7 +118,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 <div class="garland" aria-hidden="true"></div>
 <main>
 <div class="top"><h1>Tollywood Guess Night</h1><span class="pill off" id="net">Offline</span></div>
-<p class="sub">సినిమా పేరు చెప్పు! Telugu movie guessing (<span id="cnt"></span> films) and GeoGuesser. Everyone plays from their own phone.</p>
+<p class="sub">సినిమా పేరు చెప్పు! Telugu movie games (<span id="cnt"></span> films), maps and party games. Everyone plays from their own phone.</p>
 <div id="toast" class="toast" hidden></div>
 <div id="app"></div>
 <section class="ticket" id="guessBox" hidden>
@@ -1594,6 +1598,59 @@ const LD_RAW=[
 ].filter(r=>r[1]>0);
 const LD=LD_RAW.map(([t,y,d,hero,heroine,villain])=>({t,y,d,l:hero,hero,heroine,villain}));
 
+// Food Map India: [dish, lat, lng, emoji, description, home]
+const FOOD_RAW=[
+["Hyderabadi Biryani",17.3850,78.4867,"🍛","Dum-cooked rice and meat, the Nizams' favourite","Hyderabad, Telangana"],
+["Haleem",17.3616,78.4747,"🥣","Slow-cooked wheat and meat, a Ramzan special","Hyderabad, Telangana"],
+["Gongura Pachadi",16.3067,80.4365,"🌿","Tangy sorrel-leaf chutney","Guntur region, Andhra Pradesh"],
+["Pootharekulu",16.8335,81.7580,"📜","Paper-thin rice sheets rolled with sugar and ghee","Atreyapuram, Andhra Pradesh"],
+["Kakinada Kaja",16.9891,82.2475,"🍬","Juicy layered sweet soaked in sugar syrup","Kakinada, Andhra Pradesh"],
+["Bandar Laddu",16.1875,81.1389,"🟡","Laddu named after an old port town","Machilipatnam, Andhra Pradesh"],
+["Tirupati Laddu",13.6833,79.3474,"🙏","Famous temple prasadam with a GI tag","Tirumala, Andhra Pradesh"],
+["Pesarattu",16.5062,80.6480,"🥞","Green-gram dosa, often with upma inside","Andhra Pradesh"],
+["Nellore Chepala Pulusu",14.4426,79.9865,"🐟","Tangy tamarind fish curry","Nellore, Andhra Pradesh"],
+["Ragi Sangati",15.8281,78.0373,"⚫","Finger-millet balls eaten with spicy curry","Rayalaseema, Andhra Pradesh"],
+["Mysore Pak",12.2958,76.6394,"🧈","Gram-flour and ghee sweet from a palace kitchen","Mysuru, Karnataka"],
+["Dharwad Peda",15.4589,75.0078,"🟤","Caramelised milk sweet","Dharwad, Karnataka"],
+["Bisi Bele Bath",12.9716,77.5946,"🍲","Spicy rice, lentils and vegetables","Bengaluru, Karnataka"],
+["Udupi Masala Dosa",13.3409,74.7421,"🥞","Crisp dosa with potato filling from temple-town cooks","Udupi, Karnataka"],
+["Mangalore Buns",12.9141,74.8560,"🍌","Sweet banana puris eaten for breakfast","Mangaluru, Karnataka"],
+["Coorg Pandi Curry",12.4244,75.7382,"🐖","Dark pork curry with kachampuli vinegar","Kodagu, Karnataka"],
+["Chettinad Chicken",10.0763,78.7803,"🌶️","Fiery chicken curry with freshly ground spices","Karaikudi, Tamil Nadu"],
+["Jigarthanda",9.9252,78.1198,"🥤","Cold drink of milk, almond gum and ice cream","Madurai, Tamil Nadu"],
+["Tirunelveli Halwa",8.7139,77.7567,"🍮","Glossy wheat halwa","Tirunelveli, Tamil Nadu"],
+["Ambur Biryani",12.7904,78.7166,"🍛","Seeraga samba rice biryani","Ambur, Tamil Nadu"],
+["Kumbakonam Degree Coffee",10.9617,79.3881,"☕","Strong filter coffee with pure milk","Kumbakonam, Tamil Nadu"],
+["Appam with Stew",9.9312,76.2673,"🥥","Lacy rice pancakes with coconut stew","Kochi, Kerala"],
+["Thalassery Biryani",11.7491,75.4890,"🍗","Kaima rice biryani of the Malabar coast","Thalassery, Kerala"],
+["Kozhikode Halwa",11.2588,75.7804,"🟥","Colourful chewy halwa sold on SM Street","Kozhikode, Kerala"],
+["Goan Fish Curry",15.4909,73.8278,"🐠","Coconut and kokum fish curry","Goa"],
+["Vada Pav",19.0760,72.8777,"🍔","Potato fritter in a bun, a street favourite","Mumbai, Maharashtra"],
+["Kolhapuri Misal",16.7050,74.2433,"🔥","Very spicy sprouts curry with farsan","Kolhapur, Maharashtra"],
+["Dhokla",23.0225,72.5714,"🟨","Steamed fermented gram-flour cake","Gujarat"],
+["Undhiyu",21.1702,72.8311,"🥘","Winter mixed vegetables cooked upside down","Surat, Gujarat"],
+["Dal Baati Churma",26.9124,75.7873,"🫓","Baked wheat balls with dal and sweet crumble","Rajasthan"],
+["Pyaaz Kachori",26.2389,73.0243,"🧅","Flaky onion-stuffed snack","Jodhpur, Rajasthan"],
+["Bikaneri Bhujia",28.0229,73.3119,"🥨","Crunchy moth-bean namkeen","Bikaner, Rajasthan"],
+["Amritsari Kulcha",31.6340,74.8723,"🫓","Stuffed tandoor bread with chole","Amritsar, Punjab"],
+["Butter Chicken",28.6139,77.2090,"🍗","Tandoori chicken in a buttery tomato gravy","Delhi"],
+["Agra Petha",27.1767,78.0081,"🍈","Translucent ash-gourd sweet","Agra, Uttar Pradesh"],
+["Mathura Peda",27.4924,77.6737,"🟫","Brown milk peda of Krishna's town","Mathura, Uttar Pradesh"],
+["Galouti Kebab",26.8467,80.9462,"🍢","Melt-in-the-mouth kebab made for a toothless nawab","Lucknow, Uttar Pradesh"],
+["Banarasi Paan",25.3176,82.9739,"🍃","Betel-leaf digestive","Varanasi, Uttar Pradesh"],
+["Litti Chokha",25.5941,85.1376,"🔥","Roasted sattu balls with mashed brinjal","Bihar"],
+["Mishti Doi",22.5726,88.3639,"🍶","Sweet set yogurt in clay pots","Kolkata, West Bengal"],
+["Chhena Poda",20.1288,85.0985,"🧀","Baked cottage-cheese dessert","Nayagarh, Odisha"],
+["Masor Tenga",26.1445,91.7362,"🐟","Light sour fish curry","Assam"],
+["Rogan Josh",34.0837,74.7973,"🍖","Red lamb curry of the Wazwan feast","Kashmir"],
+["Indori Poha",22.7196,75.8577,"🍚","Flattened rice with jeeravan and sev","Indore, Madhya Pradesh"]
+];
+// Undercover word pairs
+const UC_PAIRS=[["Idli","Dosa"],["Biryani","Pulao"],["Tea","Coffee"],["Samosa","Kachori"],["Laddu","Jalebi"],["Lassi","Buttermilk"],["Pizza","Burger"],["Mango","Papaya"],["Auto","Taxi"],["Train","Bus"],["Hyderabad","Bengaluru"],["Goa","Kerala"],["Beach","Lake"],["Temple","Church"],["Wedding","Engagement"],["Saree","Lehenga"],["Doctor","Nurse"],["Teacher","Principal"],["WhatsApp","Telegram"],["Instagram","Facebook"],["Mobile","Laptop"],["Cricket","Football"],["Kabaddi","Kho-Kho"],["Badminton","Tennis"],["Sankranti","Diwali"],["Holi","Rangoli"],["Rain","Snow"],["Lion","Tiger"],["Dog","Cat"],["Elephant","Horse"],["Pen","Pencil"],["Book","Newspaper"],["Hospital","Clinic"],["Bank","ATM"],["Gold","Silver"],["Ring","Bangle"],["Swiggy","Zomato"],["Amazon","Flipkart"],["Netflix","YouTube"],["Metro","Local train"],["Mountain","Hill"],["River","Waterfall"],["Pani Puri","Bhel Puri"],["Chutney","Pickle"],["Rice","Roti"],["Curd","Milk"],["Ice cream","Kulfi"],["Birthday","Anniversary"],["Office","College"],["Exam","Interview"],["Boss","Manager"],["Fan","AC"],["Bike","Scooty"],["Flight","Helicopter"],["Moon","Sun"],["Guitar","Violin"],["Dance","Yoga"],["Gym","Park"],["Sunrise","Sunset"],["Umbrella","Raincoat"]];
+// Wavelength scales
+const WV_PAIRS=[["Cold","Hot"],["Useless","Useful"],["Cheap","Expensive"],["Boring","Exciting"],["Healthy","Unhealthy"],["Easy","Hard"],["Underrated","Overrated"],["Quiet","Loud"],["Ugly","Beautiful"],["Sad","Happy"],["Rare","Common"],["Old-fashioned","Modern"],["Safe","Dangerous"],["Small","Huge"],["Slow","Fast"],["Soft","Hard"],["Mild","Spicy"],["Weak","Strong"],["Normal","Weird"],["Bad habit","Good habit"],["Snack","Full meal"],["Forgettable","Unforgettable"],["Bad gift","Great gift"],["Villain","Hero"],["Indoor","Outdoor"],["Relaxing","Stressful"],["Night person","Morning person"],["Introvert","Extrovert"],["Low-tech","High-tech"],["Not Telugu enough","Very Telugu"],["Mass","Class"],["Flop","Blockbuster"],["Fake","Real"],["Dry","Wet"],["Smells bad","Smells good"],["Lazy","Hardworking"],["Fashion fail","Fashion icon"],["Kids' thing","Adults' thing"],["Worst job","Dream job"],["Short trip","Long journey"]];
+const FOOD=FOOD_RAW.map(([n,lat,lng,e,w,loc])=>({n,lat,lng,r:"food",e,w,loc,wiki:n}));
+P.push(...FOOD);
 const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"];
 const MODES={
  ladder:{n:"Clue Ladder",s:"Director, then heroine, villain, and the hero last. Guess early: +5, +4, +3…",tm:0},
@@ -1613,11 +1670,14 @@ const MODES={
  geoWorld:{n:"World Wonders",s:"Famous places across the globe. Up to 1000 points by distance.",tm:45,g:"w"},
  geoIndia:{n:"Incredible India",s:"Monuments and places across India.",tm:45,g:"in"},
  geoTelugu:{n:"Telugu States",s:"Places in Andhra Pradesh & Telangana. Tough, the map is zoomed in!",tm:45,g:"te"},
+ geoFood:{n:"Food Map India",s:"A famous dish appears. Pin the town or region it comes from.",tm:45,g:"food"},
+ undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
+ wave:{n:"Wavelength",s:"One player sees a hidden spot on a scale and gives a one-word clue. Everyone else slides to guess it.",tm:0,p:1},
  geoMix:{n:"Mixed Bag",s:"World and India places together on the world map.",tm:45,g:"mix"}
 };
 const isGeo=m=>!!(MODES[m]&&MODES[m].g);
-const VIEWS={w:[[20,10],2],mix:[[20,10],2],in:[[22.5,80],4],te:[[16.3,80.2],6]};
-const SCALE={w:1500,mix:1500,in:400,te:100};
+const VIEWS={w:[[20,10],2],mix:[[20,10],2],in:[[22.5,80],4],te:[[16.3,80.2],6],food:[[22.5,80],4]};
+const SCALE={w:1500,mix:1500,in:400,te:100,food:400};
 function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dg=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
 function geoPts(k,mode,reg){const s=mode==="geoMix"?(reg==="w"?1500:400):SCALE[MODES[mode].g];return k<1?1000:Math.round(1000*Math.exp(-k/s))}
 const fmtKm=k=>k<10?k.toFixed(1)+" km":Math.round(k).toLocaleString("en-IN")+" km";
@@ -1809,7 +1869,7 @@ function geoView(v){const box=$('geoBox'),show=!!(v&&isGeo(v.mode)&&(v.phase==="
  $('geoCtl').hidden=!(v.phase==="clue"&&!v.locked);
  const key=v.round+"-"+v.phase;if(key===mapKey){if(v.phase==="clue")updLock();return}
  mapKey=key;lyr.clearLayers();myMk=null;
- const set=(MODES[v.mode].g==="in"||MODES[v.mode].g==="te")?"in":"w";if(set!==curSet||!curView)applyView(set,ls.get("tgn_vw_"+set,VIEWSETS[set][0]),1);
+ const set=["in","te","food"].includes(MODES[v.mode].g)?"in":"w";if(set!==curSet||!curView)applyView(set,ls.get("tgn_vw_"+set,VIEWSETS[set][0]),1);
  if(v.phase==="clue"){const vw=VIEWS[MODES[v.mode].g];setTimeout(()=>{map.invalidateSize();map.setView(vw[0],vw[1])},80);drawMine();updLock();return}
  $('geoMine').textContent="";const a=v.answer;if(!a)return;const pts=[[a.lat,a.lng]];
  L.marker([a.lat,a.lng],{icon:pinIcon("⭐"),zIndexOffset:1000}).addTo(lyr).bindTooltip(a.n,{permanent:true,direction:"top",offset:[0,-24],className:"tt"});
@@ -1853,13 +1913,30 @@ function makeOdd(){const leadOf=m=>(m.l||"").split(/\s*&\s*|,/)[0].trim();
   if(!cand.length)continue;const odd=cand[0];const all=shuf([...three,odd]);
   return{opts:all.map(i=>({t:M[i].t,y:M[i].y})),odd:all.indexOf(odd),why:`The other three are all ${phr} ${key}. ${M[odd].t} is ${phr} ${f(M[odd])}.`}}
  return makeOdd()}
+function makeUndercover(){const ids=H.order.filter(id=>H.players[id]);const pr=shuf(UC_PAIRS)[0],sw=Math.random()<.5;
+ const civ=sw?pr[1]:pr[0],ucw=sw?pr[0]:pr[1],uc=ids[Math.floor(Math.random()*ids.length)];
+ ids.forEach(id=>{const sec={round:H.round,word:id===uc?ucw:civ};pub("/x/"+id,sec,true);if(id===me.id)secret=sec});
+ return{civ,ucw,uc,step:1,clues:{},votes:{}}}
+function makeWave(){const ids=H.order.filter(id=>H.players[id]);const giver=ids[(H.round-1)%ids.length];const [L,R]=shuf(WV_PAIRS)[0];const target=5+Math.floor(Math.random()*91);
+ H.actor=giver;const sec={round:H.round,target,L,R};pub("/x/"+giver,sec,true);if(giver===me.id)secret=sec;return{giver,L,R,target,clue:null}}
 function publishAuto(){const z=H.puz,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
- const show=z?(H.mode==="timeline"?{items:z.items}:{opts:z.opts}):null;
- const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show,locked:H.locked,actor:null,
+ const show=!z?null:H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
+  :H.mode==="undercover"?{step:z.step,clues:z.step===2||H.phase==="reveal"?z.clues:null,given:Object.keys(z.clues)}
+  :{giver:z.giver,L:z.L,R:z.R,clue:z.clue};
+ const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show,locked:H.locked,actor:H.actor,
   left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,guessed:Object.keys(H.guesses),
-  answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(H.mode==="timeline"?{ans:z.ans}:{odd:z.odd,why:z.why}):null,lastAward:H.lastAward};
+  answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(H.mode==="timeline"?{ans:z.ans}:H.mode==="odd"?{odd:z.odd,why:z.why}:H.mode==="undercover"?{uc:z.uc,civ:z.civ,ucw:z.ucw,votes:z.votes}:{target:z.target,guesses:H.guesses}):null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 function revealAuto(){const z=H.puz;H.phase="reveal";H.locked=true;
+ if(H.mode==="undercover"){const ids=H.order.filter(id=>H.players[id]),cnt={};Object.values(z.votes).forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  const caught=(cnt[z.uc]||0)>ids.length/2;const res=ids.map(id=>{let p=0,det;
+   if(id===z.uc){p=caught?0:3;det=caught?"undercover · caught!":"undercover · escaped!"}else{const ok=z.votes[id]===z.uc;p=ok?2:0;det=z.votes[id]?(ok?"spotted the undercover":"voted "+(H.players[z.votes[id]]||{}).name):"didn't vote"}
+   H.players[id].score+=p;return{id,name:H.players[id].name,pts:p,det}});
+  res.sort((a,b)=>b.pts-a.pts);H.autoRes=res;H.lastAward=res.filter(r=>r.pts>0).map(r=>({name:r.name,pts:r.pts}));return publish()}
+ if(H.mode==="wave"){const ids=H.order.filter(id=>H.players[id]);let tot=0,n=0;const res=[];
+  ids.forEach(id=>{if(id===z.giver)return;const g=H.guesses[id];let p=0,det="no guess";if(g){const d=Math.abs(g.x-z.target);p=d<=4?4:d<=10?3:d<=18?2:0;det=`off by ${d}`}tot+=p;n++;H.players[id].score+=p;res.push({id,name:H.players[id].name,pts:p,det})});
+  const gp=n?Math.round(tot/n):0;if(H.players[z.giver]){H.players[z.giver].score+=gp;res.push({id:z.giver,name:H.players[z.giver].name,pts:gp,det:"clue giver · team average"})}
+  res.sort((a,b)=>b.pts-a.pts);H.autoRes=res;H.lastAward=res.filter(r=>r.pts>0).map(r=>({name:r.name,pts:r.pts}));return publish()}
  let firstAt=Infinity;if(H.mode==="odd")for(const id in H.guesses)if(H.guesses[id].k===z.odd)firstAt=Math.min(firstAt,H.guesses[id].at);
  const res=H.order.filter(id=>H.players[id]).map(id=>{const g=H.guesses[id];let p=0,det="no answer";
   if(g&&H.mode==="timeline"){const c=g.o.filter((x,k)=>x===z.ans[k]).length;p=c+(c===5?3:0);det=`${c}/5 in the right spot${c===5?" · perfect!":""}`}
@@ -1872,15 +1949,40 @@ function renderAuto(v){guessBox.hidden=true;const m=MODES[v.mode],sh=v.show||{};
  let body="";
  if(v.phase==="reveal"&&v.answer){
   if(v.mode==="timeline")body=`<label class="l">Correct order</label><ol class="tl">${v.answer.ans.map((k,n)=>`<li><span class="n">${n+1}</span><span class="nm">${esc(sh.items[k].t)}</span><b>${sh.items[k].y}</b></li>`).join("")}</ol>`;
-  else body=`<div class="ans">🎯 ${esc(sh.opts[v.answer.odd].t)}<small>${esc(v.answer.why)}</small></div>`;
+  else if(v.mode==="odd")body=`<div class="ans">🎯 ${esc(sh.opts[v.answer.odd].t)}<small>${esc(v.answer.why)}</small></div>`;
+  else if(v.mode==="undercover"){const a=v.answer,nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"};
+   body=`<div class="ans">🕵️ ${esc(nm(a.uc))} was undercover<small>Everyone else had <b>${esc(a.civ)}</b> · the undercover had <b>${esc(a.ucw)}</b></small></div>
+   <label class="l">Clues & votes</label><ul class="plist">${v.players.map(p=>`<li><span><b>${esc(p.name)}</b>: “${esc((sh.clues||{})[p.id]||"—")}”</span><small>voted ${esc(a.votes[p.id]?nm(a.votes[p.id]):"nobody")}</small></li>`).join("")}</ul>`}
+  else{const a=v.answer;body=`<p class="hint" style="margin-top:8px">Clue: <b>“${esc(sh.clue||"")}”</b></p>${waveBar(sh.L,sh.R,a.target,Object.entries(a.guesses||{}).map(([id,g])=>({x:g.x,n:(v.players.find(p=>p.id===id)||{}).name||"?"})))}`}
   body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">+${r.pts}</span></li>`).join("")}</ol>`}
+ else if(v.mode==="undercover")body=`<div class="big">🕵️ Undercover</div><p class="hint">${sh.step===1?"Give a one-word clue about your secret word. Don't make it too obvious!":"Read the clues and vote for who you think is undercover."}</p><p class="hint">${v.guessed.length} of ${v.players.length} ${sh.step===1?"gave a clue":"voted"}</p>`;
+ else if(v.mode==="wave"){const gv=v.players.find(p=>p.id===sh.giver);body=`<div class="big" style="font-size:28px">${esc(sh.L)} ↔ ${esc(sh.R)}</div>${sh.clue?`<p class="hint">${esc(gv?gv.name:"")}'s clue: <b style="font-size:22px">“${esc(sh.clue)}”</b></p>`:`<p class="hint">Waiting for ${esc(gv?gv.name:"the clue giver")} to give a clue…</p>`}<p class="hint">${v.guessed.length} of ${v.players.length-1} guessed</p>`}
  else body=`<p class="hint" style="margin-top:6px">${v.mode==="timeline"?"Use the arrows below to put the films in release order, oldest at the top.":"Which film doesn't belong with the other three?"}</p>${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${v.phase==="reveal"?"Answer":v.mode==="timeline"?"Up to 8":"+2, fastest +3"}</span></div>${body}</section>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${v.phase==="reveal"?"Answer":v.mode==="timeline"?"Up to 8":v.mode==="odd"?"+2, fastest +3":v.mode==="wave"?"Up to 4":"+2 / +3"}</span></div>${body}</section>`;
  tickT();hostPanel()}
 function sendAuto(val){if(!V||V.phase!=="clue"||V.locked)return;autoSent=JSON.stringify(val);if(role==="host")hostGuess(me.id,val);else pub("/g/"+me.id,{v:val,round:V.round});beep(700,.06)}
+let waveX=50,ucClue="",ucVote="";
+function waveBar(L,R,target,marks){return `<div class="wvb"><div class="wvt">${target!=null?`<span class="wtg" style="left:${target}%"></span>`:""}${(marks||[]).map(m=>`<span class="wmk" style="left:${m.x}%"><i>${esc(m.n)}</i></span>`).join("")}</div><div class="wvl"><span>${esc(L)}</span><span>${esc(R)}</span></div></div>`}
 function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="clue"&&!v.locked);box.hidden=!on;if(!on)return;
- const key=v.mode+v.round;if(key!==autoKey){autoKey=key;tlOrder=[0,1,2,3,4];oddPick=-1;autoSent=null}
  const sh=v.show||{};
+ const key=v.mode+v.round+"|"+(sh.step||"")+(sh.clue?"c":"");if(key!==autoKey){const nr=autoKey.split("|")[0]!==v.mode+v.round;autoKey=key;if(nr){tlOrder=[0,1,2,3,4];oddPick=-1;waveX=50;ucClue="";ucVote=""}autoSent=null}
+ const sec=secret&&secret.round===v.round?secret:null;
+ if(v.mode==="undercover"){
+  if(sh.step===1){box.innerHTML=`<h2>Your secret word</h2><div class="ans">${esc(sec?sec.word:"…")}<small>One player has a slightly different word. You don't know if it's you!</small></div>
+   <div class="row" style="margin-top:10px"><input type="text" id="ucIn" maxlength="30" placeholder="Your one-word clue" value="${esc(ucClue)}"><button class="btn ok" id="ucGo">Send</button></div><p class="mine">${ucClue&&autoSent?"Clue sent ✓ You can change it until the host starts voting.":""}</p>`;
+   $('ucGo').onclick=()=>{const c=$('ucIn').value.trim();if(!c)return;ucClue=c;sendAuto({clue:c});autoView(V)};return}
+  box.innerHTML=`<h2>Vote: who's undercover?</h2><p class="hint" style="text-align:left">Your word: <b>${esc(sec?sec.word:"")}</b></p><ul class="plist">${v.players.map(p=>`<li><span><b>${esc(p.name)}</b>${p.id===me.id?" (you)":""}: “${esc((sh.clues||{})[p.id]||"—")}”</span>${p.id===me.id?"":`<button class="btn ${ucVote===p.id?"ok":"ghost"}" style="min-height:40px" data-v="${esc(p.id)}">${ucVote===p.id?"Voted ✓":"Vote"}</button>`}</li>`).join("")}</ul>`;
+  box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ucVote=b.dataset.v;sendAuto({vote:ucVote});autoView(V)});return}
+ if(v.mode==="wave"){
+  if(sh.giver===me.id){box.innerHTML=`<h2>You're the clue giver</h2><p class="hint" style="text-align:left">Only you can see the target. Give a word or short phrase that points to it.</p>${waveBar(sh.L,sh.R,sec?sec.target:null,[])}
+   <div class="row" style="margin-top:10px"><input type="text" id="wvIn" maxlength="40" placeholder="e.g. Hyderabad summer" value="${esc(sh.clue||"")}"><button class="btn ok" id="wvGo">${sh.clue?"Update":"Send clue"}</button></div>`;
+   $('wvGo').onclick=()=>{const c=$('wvIn').value.trim();if(c)sendAuto({clue:c})};return}
+  if(!sh.clue){box.innerHTML=`<h2>Get ready</h2><p class="hint">The slider appears once the clue arrives.</p>`;return}
+  const sent=autoSent===JSON.stringify({x:waveX});
+  box.innerHTML=`<h2>Where is it?</h2>${waveBar(sh.L,sh.R,null,[{x:waveX,n:"you"}])}<input type="range" id="wvR" min="0" max="100" value="${waveX}" style="width:100%;margin:14px 0;accent-color:#a05a00" aria-label="Your guess">
+   <button class="btn ok wide" id="wvLock" ${sent?"disabled":""}>${sent?"Locked ✓":autoSent?"Update my guess":"Lock in my guess"}</button>`;
+  $('wvR').oninput=e=>{waveX=+e.target.value;const mk=box.querySelector('.wmk');if(mk)mk.style.left=waveX+"%";const lb=$('wvLock');lb.disabled=false;lb.textContent=autoSent?"Update my guess":"Lock in my guess"};
+  $('wvLock').onclick=()=>{sendAuto({x:waveX});autoView(V)};return}
  if(v.mode==="timeline"){const sent=autoSent===JSON.stringify(tlOrder);
   box.innerHTML=`<h2>Oldest → newest</h2><ol class="tl">${tlOrder.map((k,n)=>`<li><span class="n">${n+1}</span><span class="nm">${esc(sh.items[k].t)}</span><button data-up="${n}" aria-label="Move up" ${n===0?"disabled":""}>▲</button><button data-dn="${n}" aria-label="Move down" ${n===4?"disabled":""}>▼</button></li>`).join("")}</ol>
   <div class="stub"><button class="btn ok wide" id="tlGo" ${sent?"disabled":""}>${sent?"Order locked ✓":autoSent?"Update my order":"Lock in my order"}</button></div>`;
@@ -1911,7 +2013,7 @@ function drawRender(){if($('drawView').hidden||!V)return;const ok=drawData&&draw
  $('dThin').onclick=()=>{dWidth=6};$('dThick').onclick=()=>{dWidth=18};
  $('dUndo').onclick=()=>{strokes.pop();paint(cv,strokes);sendDraw()};$('dClear').onclick=()=>{strokes=[];paint(cv,strokes);sendDraw()};paint(cv,[])}
 function board(){const v=V;if(!v||v.phase==="lobby"){boardEl.innerHTML="";return}
- boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":v.mode==="draw"?"<i>🎨</i>":"<i>🎭</i>"):""}</div>`).join('')}
+ boardEl.innerHTML=v.players.slice().sort((a,b)=>b.score-a.score).map(p=>`<div class="sc${p.id===me.id?" me":""}"><b>${esc(p.name)}${p.id===me.id?" (you)":""}</b><span>${p.score}</span>${v.phase==="clue"&&v.guessed.includes(p.id)?"<i>✓</i>":ACT(v.mode)&&v.actor===p.id?(v.mode==="hum"?"<i>🎤</i>":v.mode==="draw"?"<i>🎨</i>":v.mode==="wave"?"<i>💡</i>":"<i>🎭</i>"):""}</div>`).join('')}
 function tickT(){const n=$('tn');if(!n||!endLocal)return;const l=Math.max(0,Math.ceil((endLocal-Date.now())/1000));n.textContent=l+"s";if(l<=5&&l>0&&n.dataset.l!=l){n.dataset.l=l;beep(880,.06)}}
 setInterval(tickT,250);
 
@@ -1934,10 +2036,15 @@ function addPlayer(id,name){const ex=H.players[id];if(ex&&ex.name===name)return;
 function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||text==null||text==="")return;
  if(isGeo(H.mode)){if(typeof text!=="object")return;H.guesses[id]={lat:text.lat,lng:text.lng};return publish()}
  if(AUTO(H.mode)){const v=text;if(H.mode==="timeline"){if(!Array.isArray(v)||v.length!==5||new Set(v).size!==5||v.some(x=>!(x>=0&&x<5)))return;H.guesses[id]={o:v.map(Number),at:Date.now()}}
-  else{const k=+v;if(!(k>=0&&k<4))return;H.guesses[id]={k,at:Date.now()}}return publish()}
+  else if(H.mode==="odd"){const k=+v;if(!(k>=0&&k<4))return;H.guesses[id]={k,at:Date.now()}}
+  else if(H.mode==="undercover"){const z=H.puz;if(z.step===1&&v&&typeof v.clue==="string"&&v.clue.trim()){z.clues[id]=v.clue.trim().slice(0,30);H.guesses[id]=1}
+   else if(z.step===2&&v&&H.players[v.vote]&&v.vote!==id){z.votes[id]=v.vote;H.guesses[id]=1}else return}
+  else if(H.mode==="wave"){const z=H.puz;if(id===z.giver){if(v&&typeof v.clue==="string"&&v.clue.trim())z.clue=v.clue.trim().slice(0,40);else return}
+   else{if(!z.clue||!v||!(v.x>=0&&v.x<=100))return;H.guesses[id]={x:Math.round(v.x)}}}
+  return publish()}
  if(typeof text!=="string")return;H.guesses[id]={text,clue:H.clue,hint:H.hint};publish()}
 const PL=LD.map(x=>({...x,p:(M.find(m=>m.t===x.t&&m.y===x.y)||{}).p})).filter(x=>x.p);
-const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m==="charades"||m==="hum"||m==="draw";const LAD=m=>m==="ladder"||m==="plot";const AUTO=m=>m==="timeline"||m==="odd";const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
+const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m==="charades"||m==="hum"||m==="draw";const LAD=m=>m==="ladder"||m==="plot";const AUTO=m=>m==="timeline"||m==="odd"||m==="undercover"||m==="wave";const isParty=m=>!!(MODES[m]&&MODES[m].p);const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
 function ladderClues(m){if(H&&H.mode==="plot")return [["Story",m.p],["Director",m.d],["Heroine",m.heroine],["Hero",m.hero]];return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
 function clueTotal(){const m=movie();return LAD(H.mode)?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
 function pts(id){const g=H.guesses[id];if(LAD(H.mode)||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
@@ -1978,12 +2085,12 @@ function startSet(){const arr=SRC(),[,a,b]=ERAS[H.era],uk="tgn_used_"+H.mode;
 function mixDeck(idx,arr){arr=arr||M;const B={};idx.forEach(i=>{const y=arr[i].y,k=y<1990?0:y<2000?1:y<2010?2:y<2018?3:4;(B[k]=B[k]||[]).push(i)});
  const bs=shuf(Object.values(B).map(shuf));const out=[];while(bs.some(b=>b.length))shuf(bs).forEach(b=>{if(b.length)out.push(b.pop())});
  return out.reverse()}
-function startGeo(){const g=MODES[H.mode].g;const pool=P.map((p,i)=>i).filter(i=>g==="mix"||(g==="in"?P[i].r!=="w":P[i].r===g));
+function startGeo(){const g=MODES[H.mode].g;const pool=P.map((p,i)=>i).filter(i=>g==="mix"?P[i].r!=="food":g==="in"?(P[i].r==="in"||P[i].r==="te"):P[i].r===g);
  let used=new Set(ls.get("tgn_used_geo",[]));let fresh=pool.filter(i=>!used.has(P[i].n));if(fresh.length<H.films){used=new Set();fresh=pool;ls.set("tgn_used_geo",[])}
  H.deck=shuf(fresh);H.total=Math.min(H.films,fresh.length);H.round=0;H.lastAward=null;H.geoRes=null;
  for(const id in H.players)H.players[id].score=0;nextFilm()}
 function nextFilm(){if(H.round>=H.total){H.phase="end";H.cur=-1;return publish()}
- if(AUTO(H.mode)){H.round++;H.puz=H.mode==="timeline"?makeTimeline():makeOdd();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
+ if(AUTO(H.mode)){H.round++;H.actor=null;H.puz=H.mode==="timeline"?makeTimeline():H.mode==="odd"?makeOdd():H.mode==="undercover"?makeUndercover():makeWave();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;return publish()}
  if(isGeo(H.mode)){H.round++;H.cur=H.deck.pop();{const u=ls.get("tgn_used_geo",[]);u.push(P[H.cur].n);ls.set("tgn_used_geo",u)}
   H.locked=false;H.guesses={};H.geoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
  H.round++;H.cur=H.deck.pop();H.seed=1+Math.floor(Math.random()*200000);{const m=movie();if(SETS[H.mode]){const uk="tgn_used_"+H.mode,u=ls.get(uk,[]);u.push((m.song||m.c||"")+"|"+m.t);ls.set(uk,u)}else{const u=ls.get("tgn_used2",[]);u.push(m.t+"|"+m.y);ls.set("tgn_used2",u)}}H.clue=1;H.hint=false;H.locked=false;H.guesses={};H.sel={};H.phase="clue";
@@ -2009,16 +2116,16 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab"><button class="chip" data-game="movie" aria-pressed="${H.game!=="geo"}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 GeoGuesser</b><span>Pin the place on a map</span></button></div>
-  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>isGeo(k)===(H.game==="geo")).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
-  ${H.game==="geo"?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
-  <label class="l">Number of ${H.game==="geo"?"places":"films"}</label><div class="seg">${[5,10,15,20].map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(3,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Undercover & Wavelength</span></button></div>
+  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?isGeo(k):H.game==="party"?isParty(k):!isGeo(k)&&!isParty(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
+  ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
+  <label class="l">Number of ${H.game==="geo"?"places":H.game==="party"?"rounds":"films"}</label><div class="seg">${[5,10,15,20].map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
   <div class="stub"><button class="btn wide" id="go">Start the show 🎬</button><p class="hint" style="margin-top:8px;font-size:14px">${H.mode==="charades"?"Get everyone on a WhatsApp video call for charades.":H.mode==="hum"?"Each round one player hums a song into their phone. Everyone else names the film.":H.game==="geo"?"Each place: 45 seconds to pin it. Closer pin, more points (max 1000).":"Players can join any time, even mid-game."}</p></div></section>`;
   hostBox.innerHTML="";
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent="Copied ✓"}catch(e){const r=document.createRange();r.selectNodeContents($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent="Selected, copy it"}};
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;delete H.players[id];H.order=H.order.filter(x=>x!==id);pub("/p/"+id,null,true);publish()});
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;publish()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":"ladder";publish()});
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":"ladder";publish()});
   app.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>{H.era=b.dataset.era;publish()});
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{H.films=+b.dataset.f;publish()});
   $('go').onclick=startGame;return}
@@ -2026,11 +2133,12 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   $('again').onclick=startGame;$('lob').onclick=()=>{H.phase="lobby";H.lastAward=null;publish()};return}
  const ids=H.order.filter(id=>H.players[id]);
  if(isGeo(H.mode)||AUTO(H.mode)){const geo=isGeo(H.mode);
-  if(H.phase==="clue"){const done=ids.filter(id=>H.guesses[id]),wait=ids.filter(id=>!H.guesses[id]);
-   hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><div class="row"><button class="btn ok" id="rv">Show answer</button><button class="btn ghost" id="end">End game</button></div>
-   <p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${ids.length} ${geo?"pinned":"answered"}.</b>${done.length===ids.length&&ids.length?" Everyone's in, show the answer!":""}</p>
-   <ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">${geo?"pinned":"answered"}</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul></section>`;
-   $('rv').onclick=reveal;$('end').onclick=()=>{H.phase="end";publish()};return}
+  if(H.phase==="clue"){const el=H.mode==="wave"?ids.filter(id=>id!==H.puz.giver):ids,done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
+   const uc1=H.mode==="undercover"&&H.puz.step===1,wv0=H.mode==="wave"&&!H.puz.clue;
+   hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2>${wv0?`<p class="hint" style="text-align:left">Waiting for ${esc(H.players[H.puz.giver]?H.players[H.puz.giver].name:"the clue giver")} to give a clue…</p>`:""}<div class="row">${uc1?`<button class="btn ok" id="st2">Show clues & start voting</button>`:`<button class="btn ok" id="rv">${H.mode==="undercover"?"Reveal the undercover":"Show answer"}</button>`}<button class="btn ghost" id="end">End game</button></div>
+   <p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${el.length} ${geo?"pinned":H.mode==="undercover"?(H.puz.step===1?"gave a clue":"voted"):"answered"}.</b>${done.length===el.length&&el.length?(H.mode==="undercover"&&H.puz.step===1?" Everyone's in, start the voting!":" Everyone's in, show the answer!"):""}</p>
+   <ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">${geo?"pinned":"done"}</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul></section>`;
+   if($('st2'))$('st2').onclick=()=>{H.puz.step=2;H.guesses={};publish()};if($('rv'))$('rv').onclick=reveal;$('end').onclick=()=>{H.phase="end";publish()};return}
   hostBox.innerHTML=`<section class="ticket"><p class="hint" style="text-align:left;margin-top:0">Points are given automatically${geo?" by distance":""}.</p><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":geo?"Next place":"Next round"}</button></section>`;
   $('nx').onclick=nextFilm;return}
  const m=movie();
