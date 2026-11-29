@@ -148,6 +148,8 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .trb small{width:100%;color:#a99cd0;font-weight:700}.trb em{color:#7d70a8;font-size:13px}.pc.cash{background:#2b8a3e!important;border-color:#2b8a3e!important;color:#fff}
 .stp{display:flex;align-items:center;gap:4px;width:100%;margin-top:8px;flex-wrap:nowrap}.stp small{width:auto!important;margin-right:2px}.stp .mini{margin:0;padding:4px 11px;font-size:16px;line-height:1}.stp b{min-width:46px;text-align:center}
 .trc .row{margin-top:8px;gap:6px;justify-content:flex-start}.trbanner{background:#f6a91b;color:#2b0f0a;font-weight:800;border-radius:12px;padding:10px 12px;margin-top:10px;text-align:center}
+.hostpick{background:#fff3d6;border:2px solid #f6a91b;border-radius:14px;padding:10px 12px;margin:12px 0 4px}.hostpick small{display:block;color:#7a5a3a;font-weight:600}.hostpick b{display:block;font-size:19px}.hostpick span{display:block;font-size:13px;color:#6a4a2a;margin-top:2px}
+.chips.browse .chip{cursor:default}.hp{font-style:normal;font-size:11px;display:inline-block;white-space:nowrap;background:#2b8a3e;color:#fff;border-radius:99px;padding:2px 7px;margin-left:4px;vertical-align:middle}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -2071,6 +2073,14 @@ function onState(s){const newRound=s.round!==lastRound;
  if(s.phase!=="end")fanfare=false;V=s;lastRound=s.round;render()}
 
 // ---------- shared render ----------
+let pGame=null;
+const famOf=m=>isGeo(m)?"geo":isParty(m)?"party":isBoard(m)?"board":"movie";
+function lobbyBrowse(v){const hg=famOf(v.mode),g=pGame||hg,T={movie:["🎬 Movies","Guess the Telugu film"],geo:["🌍 Maps","GeoGuesser & Food Map"],party:["🎲 Party","Who Am I, Undercover & more"],board:["🎯 Board","Business, Chinese Checkers, Ludo & more"]};
+ const hm=MODES[v.mode];
+ return `<div class="hostpick"><small>The host has picked</small><b>${T[hg][0].split(" ")[0]} ${esc(hm?hm.n:"")}</b>${hm?`<span>${esc(hm.s)}</span>`:""}</div>
+ <label class="l">All games on the site · browse while you wait</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)">${Object.entries(T).map(([k,x])=>`<button class="chip" data-pg="${k}" aria-pressed="${g===k}"><b>${x[0]}${k===hg?" ✓":""}</b><span>${x[1]}</span></button>`).join("")}</div>
+ <div class="chips browse">${Object.entries(MODES).filter(([k])=>famOf(k)===g).map(([k,m])=>`<div class="chip${k===v.mode?" picked":""}" aria-pressed="${k===v.mode}"><b>${m.n}${k===v.mode?' <em class="hp">Host\'s pick</em>':""}</b><span>${m.s}</span></div>`).join("")}</div>
+ <p class="hint" style="font-size:13px">Only the host can choose the game. Tell them what you'd like to play!</p>`}
 function render(){if(!role)return;board();
  const v=V;geoView(v);humView(v);drawView(v);autoView(v);
  if(!v){app.innerHTML=`<section class="ticket"><div class="big">Waiting for the host…</div><p class="hint">Room ${esc(code)}. If this takes long, ask the host to open their game.</p></section>`;guessBox.hidden=true;hostPanel();return}
@@ -2078,7 +2088,9 @@ function render(){if(!role)return;board();
  toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":isParty(v.mode)||AUTO(v.mode)?"Last round: ":isBoard(v.mode)?"Last match: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
  if(v.phase==="lobby"){const inIt=v.players.some(p=>p.id===me.id);
   app.innerHTML=role==="host"?"":`<section class="ticket"><h2>${inIt?"You're in! 🎟️":"Joining…"}</h2><p class="hint" style="text-align:left">Waiting for the host to start. ${v.players.length} player${v.players.length===1?"":"s"} here.</p>
-  <ul class="plist">${v.players.map(p=>`<li><span>${esc(p.name)}${p.id===me.id?" (you)":""}</span></li>`).join('')}</ul></section>`;
+  <ul class="plist">${v.players.map(p=>`<li><span>${esc(p.name)}${p.id===me.id?" (you)":""}</span></li>`).join('')}</ul>
+  ${role==="host"?"":lobbyBrowse(v)}</section>`;
+  app.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pGame=b.dataset.pg;render()});
   guessBox.hidden=true;hostPanel();return}
  if(v.phase==="end"){const r=v.players.slice().sort((a,b)=>b.score-a.score);const tie=r.length>1&&r[0].score===r[1].score;
   app.innerHTML=`<section class="ticket"><div class="meta"><span>Final scores</span><span>${esc(MODES[v.mode].n)}</span></div><div class="big">${tie?"It's a tie! 🤝":"🏆 "+esc(r[0]?.name)+" wins!"}</div><ol class="podium">${r.map(p=>`<li><span>${esc(p.name)}</span><span>${p.score}</span></li>`).join('')}</ol>${role==="host"?"":`<p class="hint" style="margin-top:12px">The host can start another round.</p>`}</section>`;
