@@ -110,6 +110,8 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:#7a3b16;min
 .wtg{position:absolute;top:-4px;bottom:-4px;width:18%;transform:translateX(-50%);border-radius:10px;background:repeating-linear-gradient(90deg,#1f8a4c55 0 3px,#1f8a4c22 3px 6px);border:2px solid #1f8a4c}
 .wmk{position:absolute;top:0;bottom:0;width:4px;transform:translateX(-50%);background:#2b0f0a;border-radius:2px}.wmk i{position:absolute;top:48px;left:50%;transform:translateX(-50%);font:600 12px "Anek Telugu",sans-serif;white-space:nowrap;color:#2b0f0a;font-style:normal}
 .wvl{display:flex;justify-content:space-between;margin-top:22px;font-weight:700;color:#7a3b16}
+.story{background:#fff;border:2px solid #ead1a0;border-radius:12px;padding:6px 14px}.story p{margin:10px 0;line-height:1.5}
+.lk{border:1px solid #e9c98a;background:#fffaf0;border-radius:99px;padding:2px 10px;font-size:14px;cursor:pointer;min-height:30px}.lk.on{background:#ffd6e0;border-color:#c2255c}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -1651,6 +1653,41 @@ const UC_PAIRS=[["Idli","Dosa"],["Biryani","Pulao"],["Tea","Coffee"],["Samosa","
 const WV_PAIRS=[["Cold","Hot"],["Useless","Useful"],["Cheap","Expensive"],["Boring","Exciting"],["Healthy","Unhealthy"],["Easy","Hard"],["Underrated","Overrated"],["Quiet","Loud"],["Ugly","Beautiful"],["Sad","Happy"],["Rare","Common"],["Old-fashioned","Modern"],["Safe","Dangerous"],["Small","Huge"],["Slow","Fast"],["Soft","Hard"],["Mild","Spicy"],["Weak","Strong"],["Normal","Weird"],["Bad habit","Good habit"],["Snack","Full meal"],["Forgettable","Unforgettable"],["Bad gift","Great gift"],["Villain","Hero"],["Indoor","Outdoor"],["Relaxing","Stressful"],["Night person","Morning person"],["Introvert","Extrovert"],["Low-tech","High-tech"],["Not Telugu enough","Very Telugu"],["Mass","Class"],["Flop","Blockbuster"],["Fake","Real"],["Dry","Wet"],["Smells bad","Smells good"],["Lazy","Hardworking"],["Fashion fail","Fashion icon"],["Kids' thing","Adults' thing"],["Worst job","Dream job"],["Short trip","Long journey"]];
 const FOOD=FOOD_RAW.map(([n,lat,lng,e,w,loc])=>({n,lat,lng,r:"food",e,w,loc,wiki:n}));
 P.push(...FOOD);
+// Guess the Price: [question, answer, unit, emoji, note]
+const PR_RAW=[
+["Petrol, 1 litre in Delhi (October 1990)",12.23,"₹","⛽","Delhi pump price in October 1990."],
+["Petrol, 1 litre in Delhi (July 1996)",21.13,"₹","⛽","Delhi pump price in July 1996."],
+["Petrol, 1 litre in Delhi (January 2000)",25.94,"₹","⛽","Delhi pump price in January 2000."],
+["Petrol, 1 litre in Delhi (April 2010)",47.93,"₹","⛽","Delhi pump price on 1 April 2010 (PPAC)."],
+["Petrol, 1 litre in Delhi (July 2026)",102.12,"₹","⛽","Delhi pump price in July 2026."],
+["Gold, 10 grams, average price in 1990",3200,"₹","🪙","Average 24-carat price for the year."],
+["Gold, 10 grams, average price in 2000",4400,"₹","🪙","Average 24-carat price for the year."],
+["Gold, 10 grams, average Mumbai price in 2010-11",19227,"₹","🪙","RBI's average Mumbai price for 2010-11."],
+["Gold, 10 grams, average price in 2020",48651,"₹","🪙","Average 24-carat price for the year."],
+["Gold, 10 grams, average price in 2025",103870,"₹","🪙","Average 24-carat price for the year."],
+["The very first Maruti 800 (1983)",47500,"₹","🚗","Harpal Singh paid this and got the keys from PM Indira Gandhi."],
+["Maruti 800 AC Deluxe variant (1980s)",70000,"₹","🚙","The air-conditioned version launched after the basic 800."],
+["Tata Nano base model, ex-factory (2009)",100000,"₹","🚘","Ratan Tata's famous 'one lakh car'."],
+["iPhone 3G, 8 GB, at its India launch (2008)",31000,"₹","📱","The first official iPhone in India, sold via Airtel and Vodafone."],
+["iPhone 3G, 16 GB, at its India launch (2008)",36100,"₹","📱","The bigger-storage model at launch."],
+["Chandrayaan-3 mission budget",615,"₹ crore","🌙","Lander, rover, propulsion module and launch together."],
+["Chandrayaan-1 mission budget (2008)",386,"₹ crore","🛰️","India's first mission to the Moon."],
+["Mangalyaan (Mars Orbiter Mission) cost",450,"₹ crore","🔴","India reached Mars orbit on its first attempt."],
+["Statue of Unity contract (L&T)",2989,"₹ crore","🗿","Includes 15 years of maintenance."],
+["Rishabh Pant at the IPL 2025 auction",27,"₹ crore","🏏","The most expensive buy in IPL history at the time."],
+["Shreyas Iyer at the IPL 2025 auction",26.75,"₹ crore","🏏","A record that lasted about 20 minutes."],
+["Mitchell Starc at the IPL 2024 auction",24.75,"₹ crore","🏏","The record before the 2025 mega auction."],
+["13-year-old Vaibhav Suryavanshi at the IPL 2025 auction",1.1,"₹ crore","🧒","The youngest player ever picked at an IPL auction."],
+["Hyderabad Metro minimum fare at launch (2017)",10,"₹","🚇","For up to 2 km."],
+["Hyderabad Metro maximum fare at launch (2017)",60,"₹","🚇","For more than 26 km."],
+["India Post single postcard",0.5,"₹","📮","Yes, still 50 paise."],
+["India Post inland letter card",2.5,"₹","✉️","The blue fold-up letter."],
+["India Post letter, up to 20 grams",5,"₹","📨","Basic letter postage."]
+];
+const PR=PR_RAW.map(([q,a,u,e,n])=>({q,a,u,e,n}));
+// Story Chain opening lines
+const ST_START=["Ravi woke up to find a buffalo sitting calmly in his Hyderabad flat.","The auto driver said, 'Sir, this ride will change your life.'","At exactly 3 AM, every phone in Vijayawada played the same ringtone.","Grandma announced she was moving to Goa to become a DJ.","The biryani at the wedding was so good that the groom ran away with the cook.","A parrot at Tank Bund started predicting cricket scores. It was never wrong.","The Hyderabad Metro stopped between stations, and a voice said, 'Only one of you can get off.'","Sita found a treasure map inside a Pootharekulu packet.","The new manager's first rule: everyone must come to office in a lungi.","A time machine appeared at Charminar, but it only went back 10 minutes.","The WhatsApp family group suddenly had a new member nobody knew.","The cricket ball flew out of the stadium and landed in a movie shooting.","Every street dog in the colony started following one man.","The power cut lasted for exactly one year.","Our flight to Bangkok landed in a small village in Srikakulam instead.","A famous hero came to the tea stall and asked for credit.","The exam paper had only one question: 'Why?'","The fridge started talking, and it had strong opinions about the family.","A mango fell from the tree and the whole village heard it say, 'Finally!'","Three friends found a ₹2000 note that kept coming back no matter what they did."];
+
 const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"];
 const MODES={
  ladder:{n:"Clue Ladder",s:"Director, then heroine, villain, and the hero last. Guess early: +5, +4, +3…",tm:0},
@@ -1672,6 +1709,8 @@ const MODES={
  geoTelugu:{n:"Telugu States",s:"Places in Andhra Pradesh & Telangana. Tough, the map is zoomed in!",tm:45,g:"te"},
  geoFood:{n:"Food Map India",s:"A famous dish appears. Pin the town or region it comes from.",tm:45,g:"food"},
  undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
+ price:{n:"Guess the Price",s:"Petrol in 1990, gold, the first Maruti, Chandrayaan… closest guess wins! 45 seconds.",tm:45,p:1},
+ story:{n:"Story Chain",s:"Write one line each, seeing only the line before yours. Read the crazy story together and vote the funniest line.",tm:0,p:1},
  wave:{n:"Wavelength",s:"One player sees a hidden spot on a scale and gives a one-word clue. Everyone else slides to guess it.",tm:0,p:1},
  geoMix:{n:"Mixed Bag",s:"World and India places together on the world map.",tm:45,g:"mix"}
 };
@@ -1767,7 +1806,7 @@ function render(){if(!role)return;board();
  const v=V;geoView(v);humView(v);drawView(v);autoView(v);
  if(!v){app.innerHTML=`<section class="ticket"><div class="big">Waiting for the host…</div><p class="hint">Room ${esc(code)}. If this takes long, ask the host to open their game.</p></section>`;guessBox.hidden=true;hostPanel();return}
  const isActor=ACT(v.mode)&&v.actor===me.id;
- toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
+ toast(v.lastAward&&v.phase==="clue"?(isGeo(v.mode)?"Last place: ":isParty(v.mode)||AUTO(v.mode)?"Last round: ":"Last film: ")+v.lastAward.map(a=>`<b>${esc(a.name)}</b> +${a.pts}`).join(", "):"");
  if(v.phase==="lobby"){const inIt=v.players.some(p=>p.id===me.id);
   app.innerHTML=role==="host"?"":`<section class="ticket"><h2>${inIt?"You're in! 🎟️":"Joining…"}</h2><p class="hint" style="text-align:left">Waiting for the host to start. ${v.players.length} player${v.players.length===1?"":"s"} here.</p>
   <ul class="plist">${v.players.map(p=>`<li><span>${esc(p.name)}${p.id===me.id?" (you)":""}</span></li>`).join('')}</ul></section>`;
@@ -1917,17 +1956,33 @@ function makeUndercover(){const ids=H.order.filter(id=>H.players[id]);const pr=s
  const civ=sw?pr[1]:pr[0],ucw=sw?pr[0]:pr[1],uc=ids[Math.floor(Math.random()*ids.length)];
  ids.forEach(id=>{const sec={round:H.round,word:id===uc?ucw:civ};pub("/x/"+id,sec,true);if(id===me.id)secret=sec});
  return{civ,ucw,uc,step:1,clues:{},votes:{}}}
+function fmtPr(x,u){const n=Number(x).toLocaleString("en-IN",{maximumFractionDigits:2});return u==="₹ crore"?"₹"+n+" crore":"₹"+n}
+function makePrice(){H.prUsed=H.prUsed||[];let left=PR.map((x,i)=>i).filter(i=>!H.prUsed.includes(i));if(!left.length){H.prUsed=[];left=PR.map((x,i)=>i)}
+ const i=left[Math.floor(Math.random()*left.length)];H.prUsed.push(i);return{i}}
+function makeStory(){const ids=shuf(H.order.filter(id=>H.players[id]));const order=[...ids,...ids];const start=ST_START[Math.floor(Math.random()*ST_START.length)];
+ const z={start,order,turn:0,lines:[],votes:{}};storySecret(z);return z}
+function storySecret(z){const w=z.order[z.turn];const sec={round:H.round,prev:z.turn===0?z.start:z.lines[z.turn-1].text,turn:z.turn,total:z.order.length,first:z.turn===0};pub("/x/"+w,sec,true);if(w===me.id)secret=sec}
+function storyAward(){const z=H.puz;if(!z||z.awarded)return;z.awarded=true;const out={};Object.values(z.votes).forEach(k=>{const l=z.lines[k];if(l&&H.players[l.id]){H.players[l.id].score+=1;out[l.id]=(out[l.id]||0)+1}});
+ H.lastAward=Object.entries(out).map(([id,n])=>({name:H.players[id].name,pts:n}))}
 function makeWave(){const ids=H.order.filter(id=>H.players[id]);const giver=ids[(H.round-1)%ids.length];const [L,R]=shuf(WV_PAIRS)[0];const target=5+Math.floor(Math.random()*91);
  H.actor=giver;const sec={round:H.round,target,L,R};pub("/x/"+giver,sec,true);if(giver===me.id)secret=sec;return{giver,L,R,target,clue:null}}
-function publishAuto(){const z=H.puz,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
+function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
+  :H.mode==="price"?{q:PR[z.i].q,u:PR[z.i].u,e:PR[z.i].e}
+  :H.mode==="story"?{turn:z.turn,total:z.order.length,writer:z.order[z.turn]||null}
   :H.mode==="undercover"?{step:z.step,clues:z.step===2||H.phase==="reveal"?z.clues:null,given:Object.keys(z.clues)}
   :{giver:z.giver,L:z.L,R:z.R,clue:z.clue};
  const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show,locked:H.locked,actor:H.actor,
   left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,guessed:Object.keys(H.guesses),
-  answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(H.mode==="timeline"?{ans:z.ans}:H.mode==="odd"?{odd:z.odd,why:z.why}:H.mode==="undercover"?{uc:z.uc,civ:z.civ,ucw:z.ucw,votes:z.votes}:{target:z.target,guesses:H.guesses}):null,lastAward:H.lastAward};
+  answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(H.mode==="price"?{a:PR[z.i].a,n:PR[z.i].n}:H.mode==="story"?{start:z.start,lines:z.lines,votes:z.votes}:H.mode==="timeline"?{ans:z.ans}:H.mode==="odd"?{odd:z.odd,why:z.why}:H.mode==="undercover"?{uc:z.uc,civ:z.civ,ucw:z.ucw,votes:z.votes}:{target:z.target,guesses:H.guesses}):null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 function revealAuto(){const z=H.puz;H.phase="reveal";H.locked=true;
+ if(H.mode==="story")return publish();
+ if(H.mode==="price"){const a=PR[z.i].a,ids=H.order.filter(id=>H.players[id]);let best=Infinity;const err=id=>{const g=H.guesses[id];return g?Math.abs(g.x-a)/a:Infinity};
+  ids.forEach(id=>best=Math.min(best,err(id)));
+  const res=ids.map(id=>{const e=err(id),g=H.guesses[id];let p=e<=.05?4:e<=.15?3:e<=.35?2:e<=.75?1:0;if(g&&e===best)p+=1;
+   H.players[id].score+=p;return{id,name:H.players[id].name,pts:p,det:g?`guessed ${fmtPr(g.x,PR[z.i].u)} · ${e===0?"exact!":Math.round(e*100)+"% off"}${g&&e===best?" · closest":""}`:"no guess",e}});
+  res.sort((x,y)=>x.e-y.e);H.autoRes=res;H.lastAward=res.filter(r=>r.pts>0).map(r=>({name:r.name,pts:r.pts}));return publish()}
  if(H.mode==="undercover"){const ids=H.order.filter(id=>H.players[id]),cnt={};Object.values(z.votes).forEach(x=>cnt[x]=(cnt[x]||0)+1);
   const caught=(cnt[z.uc]||0)>ids.length/2;const res=ids.map(id=>{let p=0,det;
    if(id===z.uc){p=caught?0:3;det=caught?"undercover · caught!":"undercover · escaped!"}else{const ok=z.votes[id]===z.uc;p=ok?2:0;det=z.votes[id]?(ok?"spotted the undercover":"voted "+(H.players[z.votes[id]]||{}).name):"didn't vote"}
@@ -1950,23 +2005,37 @@ function renderAuto(v){guessBox.hidden=true;const m=MODES[v.mode],sh=v.show||{};
  if(v.phase==="reveal"&&v.answer){
   if(v.mode==="timeline")body=`<label class="l">Correct order</label><ol class="tl">${v.answer.ans.map((k,n)=>`<li><span class="n">${n+1}</span><span class="nm">${esc(sh.items[k].t)}</span><b>${sh.items[k].y}</b></li>`).join("")}</ol>`;
   else if(v.mode==="odd")body=`<div class="ans">🎯 ${esc(sh.opts[v.answer.odd].t)}<small>${esc(v.answer.why)}</small></div>`;
+  else if(v.mode==="price")body=`<div class="emoji" style="font-size:40px;margin:4px 0">${esc(sh.e)}</div><p class="hint" style="font-weight:700">${esc(sh.q)}</p><div class="ans">${esc(fmtPr(v.answer.a,sh.u))}<small>${esc(v.answer.n)}</small></div>`;
+  else if(v.mode==="story"){const a=v.answer,nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cnt={};Object.values(a.votes||{}).forEach(k=>cnt[k]=(cnt[k]||0)+1);const myV=(a.votes||{})[me.id];
+   body=`<label class="l">The full story</label><div class="story"><p><i>${esc(a.start)}</i></p>${a.lines.map((l,k)=>`<p><b>${esc(nm(l.id))}:</b> ${esc(l.text)} ${l.id===me.id?`<span class="tag c">yours${cnt[k]?" ❤️ "+cnt[k]:""}</span>`:`<button class="lk${myV===k?" on":""}" data-sv="${k}" aria-label="Vote for this line">❤️ ${cnt[k]||""}</button>`}</p>`).join("")}</div><p class="hint">Tap ❤️ on the funniest line (not your own). One vote each, you can change it.</p>`}
   else if(v.mode==="undercover"){const a=v.answer,nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"};
    body=`<div class="ans">🕵️ ${esc(nm(a.uc))} was undercover<small>Everyone else had <b>${esc(a.civ)}</b> · the undercover had <b>${esc(a.ucw)}</b></small></div>
    <label class="l">Clues & votes</label><ul class="plist">${v.players.map(p=>`<li><span><b>${esc(p.name)}</b>: “${esc((sh.clues||{})[p.id]||"—")}”</span><small>voted ${esc(a.votes[p.id]?nm(a.votes[p.id]):"nobody")}</small></li>`).join("")}</ul>`}
   else{const a=v.answer;body=`<p class="hint" style="margin-top:8px">Clue: <b>“${esc(sh.clue||"")}”</b></p>${waveBar(sh.L,sh.R,a.target,Object.entries(a.guesses||{}).map(([id,g])=>({x:g.x,n:(v.players.find(p=>p.id===id)||{}).name||"?"})))}`}
-  body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">+${r.pts}</span></li>`).join("")}</ol>`}
+  if(v.mode!=="story")body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">+${r.pts}</span></li>`).join("")}</ol>`}
+ else if(v.mode==="price")body=`<div class="emoji" style="font-size:52px;margin:6px 0">${esc(sh.e)}</div><div class="big" style="font-size:clamp(22px,6vw,30px)">${esc(sh.q)}</div><p class="hint">Answer in ${esc(sh.u)}</p>${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
+ else if(v.mode==="story"){const w=v.players.find(p=>p.id===sh.writer);body=`<div class="big">📖 Story Chain</div><p class="hint">Line ${Math.min(sh.turn+1,sh.total)} of ${sh.total}. ${sh.writer===me.id?"<b>It's your turn!</b> Write below.":"<b>"+esc(w?w.name:"Someone")+"</b> is writing…"}</p><p class="hint">Each writer only sees the line before theirs. The whole story is revealed at the end.</p>`}
  else if(v.mode==="undercover")body=`<div class="big">🕵️ Undercover</div><p class="hint">${sh.step===1?"Give a one-word clue about your secret word. Don't make it too obvious!":"Read the clues and vote for who you think is undercover."}</p><p class="hint">${v.guessed.length} of ${v.players.length} ${sh.step===1?"gave a clue":"voted"}</p>`;
  else if(v.mode==="wave"){const gv=v.players.find(p=>p.id===sh.giver);body=`<div class="big" style="font-size:28px">${esc(sh.L)} ↔ ${esc(sh.R)}</div>${sh.clue?`<p class="hint">${esc(gv?gv.name:"")}'s clue: <b style="font-size:22px">“${esc(sh.clue)}”</b></p>`:`<p class="hint">Waiting for ${esc(gv?gv.name:"the clue giver")} to give a clue…</p>`}<p class="hint">${v.guessed.length} of ${v.players.length-1} guessed</p>`}
  else body=`<p class="hint" style="margin-top:6px">${v.mode==="timeline"?"Use the arrows below to put the films in release order, oldest at the top.":"Which film doesn't belong with the other three?"}</p>${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${v.phase==="reveal"?"Answer":v.mode==="timeline"?"Up to 8":v.mode==="odd"?"+2, fastest +3":v.mode==="wave"?"Up to 4":"+2 / +3"}</span></div>${body}</section>`;
+ app.onclick=e=>{const b=e.target.closest("[data-sv]");if(b&&V&&V.phase==="reveal"&&V.mode==="story"){sendVote(+b.dataset.sv)}};
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${v.phase==="reveal"?(v.mode==="story"?"The story":"Answer"):v.mode==="price"?"Up to 5":v.mode==="story"?"Votes":v.mode==="timeline"?"Up to 8":v.mode==="odd"?"+2, fastest +3":v.mode==="wave"?"Up to 4":"+2 / +3"}</span></div>${body}</section>`;
  tickT();hostPanel()}
+function sendVote(k){if(role==="host")hostGuess(me.id,{vote:k});else pub("/g/"+me.id,{v:{vote:k},round:V.round});beep(700,.06)}
 function sendAuto(val){if(!V||V.phase!=="clue"||V.locked)return;autoSent=JSON.stringify(val);if(role==="host")hostGuess(me.id,val);else pub("/g/"+me.id,{v:val,round:V.round});beep(700,.06)}
 let waveX=50,ucClue="",ucVote="";
 function waveBar(L,R,target,marks){return `<div class="wvb"><div class="wvt">${target!=null?`<span class="wtg" style="left:${target}%"></span>`:""}${(marks||[]).map(m=>`<span class="wmk" style="left:${m.x}%"><i>${esc(m.n)}</i></span>`).join("")}</div><div class="wvl"><span>${esc(L)}</span><span>${esc(R)}</span></div></div>`}
 function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="clue"&&!v.locked);box.hidden=!on;if(!on)return;
  const sh=v.show||{};
- const key=v.mode+v.round+"|"+(sh.step||"")+(sh.clue?"c":"");if(key!==autoKey){const nr=autoKey.split("|")[0]!==v.mode+v.round;autoKey=key;if(nr){tlOrder=[0,1,2,3,4];oddPick=-1;waveX=50;ucClue="";ucVote=""}autoSent=null}
+ const key=v.mode+v.round+"|"+(sh.step||"")+(sh.clue?"c":"")+(v.mode==="story"?sh.turn:"");if(key!==autoKey){const nr=autoKey.split("|")[0]!==v.mode+v.round;autoKey=key;if(nr){tlOrder=[0,1,2,3,4];oddPick=-1;waveX=50;ucClue="";ucVote=""}autoSent=null}
  const sec=secret&&secret.round===v.round?secret:null;
+ if(v.mode==="price"){const sent=autoSent;box.innerHTML=`<h2>Your guess</h2><div class="row"><span style="font-weight:800;font-size:20px">${sh.u==="₹ crore"?"₹":"₹"}</span><input type="text" inputmode="decimal" id="prIn" placeholder="e.g. 45000" value="${esc(sent?JSON.parse(sent):"")}">${sh.u==="₹ crore"?"<b>crore</b>":""}<button class="btn ok" id="prGo">${sent?"Update":"Lock in"}</button></div><p class="mine">${sent?"Locked in ✓ You can change it until time runs out.":"Numbers only. Decimals are fine, like 12.5"}</p>`;
+  $('prGo').onclick=()=>{const x=parseFloat(String($('prIn').value).replace(/[,₹\s]/g,""));if(!isFinite(x)||x<0){$('prIn').focus();return}sendAuto(x);autoView(V)};return}
+ if(v.mode==="story"){if(sh.writer!==me.id||!sec||sec.turn!==sh.turn){box.hidden=true;return}
+  box.innerHTML=`<h2>Your line</h2><p class="hint" style="text-align:left">${sec.first?"The story starts with:":"The line before yours:"}</p><div class="ans" style="font-size:20px;text-align:left">${esc(sec.prev)}</div>
+   <textarea id="stIn" maxlength="200" rows="3" placeholder="Continue the story in one sentence…" style="width:100%;font:inherit;font-size:16px;padding:10px;border:2px solid #d8b47a;border-radius:10px;background:#fffaf0;margin-top:10px"></textarea>
+   <div class="stub"><button class="btn ok wide" id="stGo">Add my line</button></div>`;
+  $('stGo').onclick=()=>{const l=$('stIn').value.trim();if(!l){$('stIn').focus();return}if(role==="host")hostGuess(me.id,{line:l});else pub("/g/"+me.id,{v:{line:l},round:V.round});box.hidden=true;beep(700,.06)};return}
  if(v.mode==="undercover"){
   if(sh.step===1){box.innerHTML=`<h2>Your secret word</h2><div class="ans">${esc(sec?sec.word:"…")}<small>One player has a slightly different word. You don't know if it's you!</small></div>
    <div class="row" style="margin-top:10px"><input type="text" id="ucIn" maxlength="30" placeholder="Your one-word clue" value="${esc(ucClue)}"><button class="btn ok" id="ucGo">Send</button></div><p class="mine">${ucClue&&autoSent?"Clue sent ✓ You can change it until the host starts voting.":""}</p>`;
@@ -2033,18 +2102,23 @@ async function hostGame(saved){app.innerHTML=`<section class="ticket"><div class
  cli.subscribe([base+"/p/+",base+"/g/+",base+"/a",base+"/d"],{qos:1});
  publish()}
 function addPlayer(id,name){const ex=H.players[id];if(ex&&ex.name===name)return;H.players[id]={name,score:ex?ex.score:0};if(!H.order.includes(id))H.order.push(id);publish()}
-function hostGuess(id,text){if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||text==null||text==="")return;
+function hostGuess(id,text){if(H.mode==="story"&&H.puz&&H.players[id]){const z=H.puz;
+  if(H.phase==="clue"&&id===z.order[z.turn]&&text&&typeof text.line==="string"&&text.line.trim()){z.lines.push({id,text:text.line.trim().slice(0,200)});z.turn++;H.guesses[id]=1;
+   if(z.turn<z.order.length)storySecret(z);else{H.phase="reveal";H.locked=true}return publish()}
+  if(H.phase==="reveal"&&text&&text.vote>=0&&z.lines[text.vote]&&z.lines[text.vote].id!==id){z.votes[id]=+text.vote;return publish()}return}
+ if(H.phase!=="clue"||H.locked||!H.players[id]||(ACT(H.mode)&&id===H.actor)||text==null||text==="")return;
  if(isGeo(H.mode)){if(typeof text!=="object")return;H.guesses[id]={lat:text.lat,lng:text.lng};return publish()}
  if(AUTO(H.mode)){const v=text;if(H.mode==="timeline"){if(!Array.isArray(v)||v.length!==5||new Set(v).size!==5||v.some(x=>!(x>=0&&x<5)))return;H.guesses[id]={o:v.map(Number),at:Date.now()}}
   else if(H.mode==="odd"){const k=+v;if(!(k>=0&&k<4))return;H.guesses[id]={k,at:Date.now()}}
   else if(H.mode==="undercover"){const z=H.puz;if(z.step===1&&v&&typeof v.clue==="string"&&v.clue.trim()){z.clues[id]=v.clue.trim().slice(0,30);H.guesses[id]=1}
    else if(z.step===2&&v&&H.players[v.vote]&&v.vote!==id){z.votes[id]=v.vote;H.guesses[id]=1}else return}
+  else if(H.mode==="price"){const x=Number(v);if(!isFinite(x)||x<0)return;H.guesses[id]={x}}
   else if(H.mode==="wave"){const z=H.puz;if(id===z.giver){if(v&&typeof v.clue==="string"&&v.clue.trim())z.clue=v.clue.trim().slice(0,40);else return}
    else{if(!z.clue||!v||!(v.x>=0&&v.x<=100))return;H.guesses[id]={x:Math.round(v.x)}}}
   return publish()}
  if(typeof text!=="string")return;H.guesses[id]={text,clue:H.clue,hint:H.hint};publish()}
 const PL=LD.map(x=>({...x,p:(M.find(m=>m.t===x.t&&m.y===x.y)||{}).p})).filter(x=>x.p);
-const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m==="charades"||m==="hum"||m==="draw";const LAD=m=>m==="ladder"||m==="plot";const AUTO=m=>m==="timeline"||m==="odd"||m==="undercover"||m==="wave";const isParty=m=>!!(MODES[m]&&MODES[m].p);const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
+const SETS={trans:TT,song:SG,cast:CC,ladder:LD,hum:SG,plot:PL};const ACT=m=>m==="charades"||m==="hum"||m==="draw";const LAD=m=>m==="ladder"||m==="plot";const AUTO=m=>m==="timeline"||m==="odd"||m==="undercover"||m==="wave"||m==="price"||m==="story";const isParty=m=>!!(MODES[m]&&MODES[m].p);const SRC=()=>SETS[H.mode]||M;const movie=()=>SRC()[H.cur];
 function ladderClues(m){if(H&&H.mode==="plot")return [["Story",m.p],["Director",m.d],["Heroine",m.heroine],["Hero",m.hero]];return [["Director",m.d],["Heroine",m.heroine],m.villain?["Villain",m.villain]:null,["Hero",m.hero]].filter(Boolean)}
 function clueTotal(){const m=movie();return LAD(H.mode)?ladderClues(m).length:H.mode==="cast"?m.cast.length:0}
 function pts(id){const g=H.guesses[id];if(LAD(H.mode)||H.mode==="cast")return g?Math.max(1,6-g.clue):1;if(H.mode==="charades")return 1;return g&&g.hint?1:2}
@@ -2090,7 +2164,7 @@ function startGeo(){const g=MODES[H.mode].g;const pool=P.map((p,i)=>i).filter(i=
  H.deck=shuf(fresh);H.total=Math.min(H.films,fresh.length);H.round=0;H.lastAward=null;H.geoRes=null;
  for(const id in H.players)H.players[id].score=0;nextFilm()}
 function nextFilm(){if(H.round>=H.total){H.phase="end";H.cur=-1;return publish()}
- if(AUTO(H.mode)){H.round++;H.actor=null;H.puz=H.mode==="timeline"?makeTimeline():H.mode==="odd"?makeOdd():H.mode==="undercover"?makeUndercover():makeWave();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;return publish()}
+ if(AUTO(H.mode)){H.round++;H.actor=null;H.puz=H.mode==="timeline"?makeTimeline():H.mode==="odd"?makeOdd():H.mode==="undercover"?makeUndercover():H.mode==="price"?makePrice():H.mode==="story"?makeStory():makeWave();H.locked=false;H.guesses={};H.autoRes=null;H.phase="clue";const tm=MODES[H.mode].tm;H.endAt=tm?Date.now()+tm*1000:0;return publish()}
  if(isGeo(H.mode)){H.round++;H.cur=H.deck.pop();{const u=ls.get("tgn_used_geo",[]);u.push(P[H.cur].n);ls.set("tgn_used_geo",u)}
   H.locked=false;H.guesses={};H.geoRes=null;H.phase="clue";H.actor=null;H.endAt=Date.now()+MODES[H.mode].tm*1000;return publish()}
  H.round++;H.cur=H.deck.pop();H.seed=1+Math.floor(Math.random()*200000);{const m=movie();if(SETS[H.mode]){const uk="tgn_used_"+H.mode,u=ls.get(uk,[]);u.push((m.song||m.c||"")+"|"+m.t);ls.set(uk,u)}else{const u=ls.get("tgn_used2",[]);u.push(m.t+"|"+m.y);ls.set("tgn_used2",u)}}H.clue=1;H.hint=false;H.locked=false;H.guesses={};H.sel={};H.phase="clue";
@@ -2116,7 +2190,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(3,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Undercover & Wavelength</span></button></div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(3,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser & Food Map</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Undercover, Wavelength, Price & Story</span></button></div>
   <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?isGeo(k):H.game==="party"?isParty(k):!isGeo(k)&&!isParty(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
   <label class="l">Number of ${H.game==="geo"?"places":H.game==="party"?"rounds":"films"}</label><div class="seg">${[5,10,15,20].map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
@@ -2135,12 +2209,14 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
  if(isGeo(H.mode)||AUTO(H.mode)){const geo=isGeo(H.mode);
   if(H.phase==="clue"){const el=H.mode==="wave"?ids.filter(id=>id!==H.puz.giver):ids,done=el.filter(id=>H.guesses[id]),wait=el.filter(id=>!H.guesses[id]);
    const uc1=H.mode==="undercover"&&H.puz.step===1,wv0=H.mode==="wave"&&!H.puz.clue;
+   if(H.mode==="story"){const z=H.puz,w=H.players[z.order[z.turn]];hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><p class="hint" style="text-align:left">Line ${z.turn+1} of ${z.order.length}: waiting for <b>${esc(w?w.name:"?")}</b> to write.</p><div class="row"><button class="btn ghost" id="skp">Skip this writer</button><button class="btn ghost" id="end">End game</button></div></section>`;
+    $('skp').onclick=()=>{z.lines.push({id:z.order[z.turn],text:"(skipped)"});z.turn++;if(z.turn<z.order.length)storySecret(z);else{H.phase="reveal";H.locked=true}publish()};$('end').onclick=()=>{H.phase="end";publish()};return}
    hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2>${wv0?`<p class="hint" style="text-align:left">Waiting for ${esc(H.players[H.puz.giver]?H.players[H.puz.giver].name:"the clue giver")} to give a clue…</p>`:""}<div class="row">${uc1?`<button class="btn ok" id="st2">Show clues & start voting</button>`:`<button class="btn ok" id="rv">${H.mode==="undercover"?"Reveal the undercover":"Show answer"}</button>`}<button class="btn ghost" id="end">End game</button></div>
    <p class="hint" style="text-align:left;margin-top:12px"><b>${done.length} of ${el.length} ${geo?"pinned":H.mode==="undercover"?(H.puz.step===1?"gave a clue":"voted"):"answered"}.</b>${done.length===el.length&&el.length?(H.mode==="undercover"&&H.puz.step===1?" Everyone's in, start the voting!":" Everyone's in, show the answer!"):""}</p>
    <ul class="plist">${done.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag">${geo?"pinned":"done"}</span></li>`).join('')}${wait.map(id=>`<li><span>${esc(H.players[id].name)}</span><span class="tag c">waiting…</span></li>`).join('')}</ul></section>`;
    if($('st2'))$('st2').onclick=()=>{H.puz.step=2;H.guesses={};publish()};if($('rv'))$('rv').onclick=reveal;$('end').onclick=()=>{H.phase="end";publish()};return}
-  hostBox.innerHTML=`<section class="ticket"><p class="hint" style="text-align:left;margin-top:0">Points are given automatically${geo?" by distance":""}.</p><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":geo?"Next place":"Next round"}</button></section>`;
-  $('nx').onclick=nextFilm;return}
+  hostBox.innerHTML=`<section class="ticket"><p class="hint" style="text-align:left;margin-top:0">${H.mode==="story"?"Everyone can vote for the funniest line now. Each vote is +1 for its writer, counted when you continue.":`Points are given automatically${geo?" by distance":""}.`}</p><button class="btn wide" id="nx">${H.round>=H.total?"See final scores":geo?"Next place":H.mode==="story"?"Count votes & next story":"Next round"}</button></section>`;
+  $('nx').onclick=()=>{if(H.mode==="story")storyAward();nextFilm()};return}
  const m=movie();
  if(H.phase==="clue"){const n=Object.keys(H.guesses).length;
   hostBox.innerHTML=`<section class="ticket"><h2>Host controls</h2><div class="row">
