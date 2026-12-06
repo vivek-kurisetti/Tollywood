@@ -76,8 +76,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #1d6f
 .aw{display:grid;gap:8px;margin-top:10px}
 .awr{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #ead1a0;border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:var(--tkink);min-height:52px;width:100%}
 .awr[aria-pressed=true]{background:#d9f5e3;border-color:var(--ok)}
-.awr .nm{font-weight:700;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.awr .gs{flex:1;color:#6a4a2a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.awr{flex-wrap:wrap;row-gap:4px}.awr .nm{font-weight:800;flex:1;min-width:0;overflow-wrap:anywhere}
+.awr .gs{order:5;flex:0 0 100%;color:#2b0f0a;font-size:17px;font-weight:600;overflow-wrap:anywhere;white-space:normal;background:#fbf3e2;border-radius:8px;padding:6px 8px}
 .awr .pt{flex:none;font-weight:800}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#d9f5e3;color:#0e5a2f;flex:none}
 .tag.c{background:#fff0c2;color:#7a4a00}
