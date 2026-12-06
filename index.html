@@ -2053,6 +2053,14 @@ function connect(i){return new Promise((res,rej)=>{if(!window.mqtt)return rej(ne
  c.on("connect",()=>netPill(true));c.on("offline",()=>netPill(false));c.on("reconnect",()=>netPill(false))})}
 async function connectAny(pref){const order=pref==null?[0,1,2]:[pref];for(const i of order){try{const c=await connect(i);return[c,i]}catch(e){}}throw new Error("none")}
 function pub(t,obj,retain){if(cli)cli.publish(base+t,obj==null?"":JSON.stringify(obj),{qos:1,retain:!!retain})}
+// Answers are re-sent until the host's state shows they arrived (phones drop the connection when the screen locks)
+let pend=null;
+function sendG(obj){pub("/g/"+me.id,obj);pend={obj,round:obj.round,mode:V&&V.mode,t:Date.now(),n:0}}
+setInterval(()=>{if(!pend||role==="host")return;const v=V;
+ if(!v||v.phase!=="clue"||v.round!==pend.round||v.mode!==pend.mode||(v.guessed||[]).includes(me.id)||pend.n>=8){pend=null;return}
+ if(Date.now()-pend.t>2500&&cli&&cli.connected){pub("/g/"+me.id,pend.obj);pend.t=Date.now();pend.n++}},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cli&&!cli.connected){try{cli.reconnect()}catch(e){}}});
+window.addEventListener("online",()=>{if(cli&&!cli.connected){try{cli.reconnect()}catch(e){}}});
 function parse(p){try{const s=p.toString();return s?JSON.parse(s):null}catch(e){return null}}
 const shareURL=()=>location.href.split("#")[0]+"#"+code+"-"+bi;
 
@@ -2080,7 +2088,7 @@ async function joinGame(c,pref){app.innerHTML=`<section class="ticket"><div clas
  V=null;render()}
 let secret=null;
 function sendGuess(text){if(!V||V.phase!=="clue"||V.locked)return;myGuess=text;
- if(role==="host")hostGuess(me.id,text);else pub("/g/"+me.id,{text,round:V.round});
+ if(role==="host")hostGuess(me.id,text);else sendG({text,round:V.round});
  $('mine').textContent="Your answer: "+text;beep(700,.06)}
 $('gf').addEventListener('submit',e=>{e.preventDefault();const v=$('gi').value.trim().slice(0,60);if(!v)return;sendGuess(v);$('gi').value=""});
 
@@ -2199,7 +2207,7 @@ function updLock(){const b=$('lock');if(!myPin){b.disabled=true;b.textContent="T
  $('geoMine').textContent=same?"You can still move it until time runs out.":sentPin?"You moved your pin. Lock it in again.":"Happy with it? Lock it in."}
 $('tsw').onclick=()=>{if(!map)return;const l=VIEWSETS[curSet];applyView(curSet,l[(l.indexOf(curView)+1)%l.length])};
 $('lock').onclick=()=>{if(!myPin||!V||V.phase!=="clue"||V.locked)return;sentPin={...myPin};
- if(role==="host")hostGuess(me.id,sentPin);else pub("/g/"+me.id,{lat:sentPin.lat,lng:sentPin.lng,round:V.round});beep(700,.06);updLock()};
+ if(role==="host")hostGuess(me.id,sentPin);else sendG({lat:sentPin.lat,lng:sentPin.lng,round:V.round});beep(700,.06);updLock()};
 function geoView(v){const box=$('geoBox'),show=!!(v&&isGeo(v.mode)&&(v.phase==="clue"||v.phase==="reveal"));
  if(!show){box.hidden=true;mapKey="";return}
  const was=box.hidden;box.hidden=false;
@@ -2454,8 +2462,8 @@ function renderAuto(v){guessBox.hidden=true;const m=MODES[v.mode],sh=v.show||{};
  tickT();hostPanel()}
 function whoLog(qs,nm){if(!qs||!qs.length)return `<p class="hint">No questions yet.</p>`;
  return `<ol class="plist">${qs.map((q,k)=>`<li><span><small>${k+1}.</small> <b>${esc(nm(q.id))}</b> ${q.t==="g"?"guessed":"asked"}: ${esc(q.q)}</span><span class="tag ${q.a==="Yes"||q.a==="Correct!"?"":"c"}">${q.a?esc(q.a):"waiting…"}</span></li>`).join("")}</ol>`}
-function sendVote(k){if(role==="host")hostGuess(me.id,{vote:k});else pub("/g/"+me.id,{v:{vote:k},round:V.round});beep(700,.06)}
-function sendAuto(val){if(!V||V.phase!=="clue"||V.locked)return;autoSent=JSON.stringify(val);if(role==="host")hostGuess(me.id,val);else pub("/g/"+me.id,{v:val,round:V.round});beep(700,.06)}
+function sendVote(k){if(role==="host")hostGuess(me.id,{vote:k});else sendG({v:{vote:k},round:V.round});beep(700,.06)}
+function sendAuto(val){if(!V||V.phase!=="clue"||V.locked)return;autoSent=JSON.stringify(val);if(role==="host")hostGuess(me.id,val);else sendG({v:val,round:V.round});beep(700,.06)}
 let waveX=50,ucClue="",ucVote="",spyG=-1;
 function waveBar(L,R,target,marks){return `<div class="wvb"><div class="wvt">${target!=null?`<span class="wtg" style="left:${target}%"></span>`:""}${(marks||[]).map(m=>`<span class="wmk" style="left:${m.x}%"><i>${esc(m.n)}</i></span>`).join("")}</div><div class="wvl"><span>${esc(L)}</span><span>${esc(R)}</span></div></div>`}
 function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="clue"&&!v.locked);box.hidden=!on;if(!on)return;
@@ -2482,7 +2490,7 @@ function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="cl
   box.innerHTML=`<h2>Your line</h2><p class="hint" style="text-align:left">${sec.first?"The story starts with:":"The line before yours:"}</p><div class="ans" style="font-size:20px;text-align:left">${esc(sec.prev)}</div>
    <textarea id="stIn" maxlength="200" rows="3" placeholder="Continue the story in one sentence…" style="width:100%;font:inherit;font-size:16px;padding:10px;border:2px solid #d8b47a;border-radius:10px;background:#fffaf0;margin-top:10px"></textarea>
    <div class="stub"><button class="btn ok wide" id="stGo">Add my line</button></div>`;
-  $('stGo').onclick=()=>{const l=$('stIn').value.trim();if(!l){$('stIn').focus();return}if(role==="host")hostGuess(me.id,{line:l});else pub("/g/"+me.id,{v:{line:l},round:V.round});box.hidden=true;beep(700,.06)};return}
+  $('stGo').onclick=()=>{const l=$('stIn').value.trim();if(!l){$('stIn').focus();return}if(role==="host")hostGuess(me.id,{line:l});else sendG({v:{line:l},round:V.round});box.hidden=true;beep(700,.06)};return}
  if(UCM(v.mode)){
   const spy=v.mode==="spy",isSpy=spy&&sec&&sec.spy;
   if(sh.step===1){box.innerHTML=spy?`<h2>${isSpy?"You are the SPY 🕵️":"The secret place"}</h2><div class="ans">${isSpy?"🤫 You don't know the place":"📍 "+esc(sec?sec.word:"…")}<small>${isSpy?"Read the others' hints and write a vague one so you blend in. You'll guess the place at the end.":"One player is the spy and doesn't know the place. Hint at it without giving it away!"}</small></div>
@@ -2491,7 +2499,7 @@ function autoView(v){const box=$('autoBox'),on=!!(v&&AUTO(v.mode)&&v.phase==="cl
    $('ucGo').onclick=()=>{const c=$('ucIn').value.trim();if(!c)return;ucClue=c;sendAuto({clue:c});autoView(V)};return}
   box.innerHTML=`${isSpy?`<h2>Guess the place</h2><p class="hint" style="text-align:left">Guess right for +2, even if you get caught.</p><div class="qopts">${(sh.list||[]).map((x,k)=>`<button class="qo${spyG===k?" on":""}" data-sg="${k}">${esc(x)}</button>`).join("")}</div>`:""}<h2>${spy?"Vote: who's the spy?":"Vote: who's undercover?"}</h2><p class="hint" style="text-align:left">${spy?(isSpy?"Vote for someone to throw them off!":"The place: <b>"+esc(sec?sec.word:"")+"</b>"):`Your word: <b>${esc(sec?sec.word:"")}</b>`}</p><ul class="plist">${v.players.map(p=>`<li><span><b>${esc(p.name)}</b>${p.id===me.id?" (you)":""}: “${esc((sh.clues||{})[p.id]||"—")}”</span>${p.id===me.id?"":`<button class="btn ${ucVote===p.id?"ok":"ghost"}" style="min-height:40px" data-v="${esc(p.id)}">${ucVote===p.id?"Voted ✓":"Vote"}</button>`}</li>`).join("")}</ul>`;
   box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ucVote=b.dataset.v;sendAuto({vote:ucVote});autoView(V)});
-  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{spyG=+b.dataset.sg;if(role==="host")hostGuess(me.id,{sg:spyG});else pub("/g/"+me.id,{v:{sg:spyG},round:V.round});autoView(V)});return}
+  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{spyG=+b.dataset.sg;if(role==="host")hostGuess(me.id,{sg:spyG});else sendG({v:{sg:spyG},round:V.round});autoView(V)});return}
  if(v.mode==="wave"){
   if(sh.giver===me.id){box.innerHTML=`<h2>You're the clue giver</h2><p class="hint" style="text-align:left">Only you can see the target. Give a word or short phrase that points to it.</p>${waveBar(sh.L,sh.R,sec?sec.target:null,[])}
    <div class="row" style="margin-top:10px"><input type="text" id="wvIn" maxlength="40" placeholder="e.g. Hyderabad summer" value="${esc(sh.clue||"")}"><button class="btn ok" id="wvGo">${sh.clue?"Update":"Send clue"}</button></div>`;
