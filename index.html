@@ -184,6 +184,10 @@ i.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-ali
 .ctit{display:flex;align-items:center;gap:6px;border-bottom:1px dashed #ead1a0;padding:3px 0}.ctit:last-child{border:0}.ctn{flex:1;text-align:left;font:inherit;font-weight:600;font-size:15px;background:none;border:0;padding:6px 4px;border-radius:8px;color:#2b0f0a;cursor:pointer}
 .ctit.sel .ctn{background:#2b0f0a;color:#ffd43b}.ctit.no .ctn{text-decoration:line-through;color:#9a7a5a}.ctit em{font-style:normal;font-size:12px;color:#2f9e44;font-weight:700;white-space:nowrap}
 .ctx{border:1.5px solid #d8b47a;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;color:#bbb;font-weight:900}.ctx.on{background:#c92a2a;color:#fff;border-color:#c92a2a}
+.ctcase{position:relative;font-family:"Courier New",monospace}.ctcase b{font-family:Georgia,serif}.ctcase>small{display:block;padding-right:96px}.stamp{position:absolute;right:8px;top:-10px;background:#2b0f0a;transform:rotate(9deg);border:3px solid #e03131;color:#ff6b6b;font:900 14px/1 "Courier New",monospace;padding:4px 7px;letter-spacing:2px;border-radius:4px;font-style:normal}
+.coldm{margin-top:10px;font-size:12px}.coldm span{font-weight:800;color:#a5d8ff}.coldm div{height:8px;background:#ffffff22;border-radius:9px;overflow:hidden;margin:4px 0}.coldm i{display:block;height:100%;background:linear-gradient(90deg,#74c0fc,#e7f5ff)}.coldm small{color:#cdb98f}
+.news{display:grid;gap:6px;margin:8px 0}.news span{background:#fffdf5;border:1px solid #d6c7a1;box-shadow:2px 2px 0 #d6c7a1;padding:8px 10px;font:600 14px Georgia,serif;transform:rotate(-.6deg)}
+.conf{font:italic 16px/1.5 Georgia,serif;background:#fff;border-left:5px solid #c92a2a;padding:10px 12px;border-radius:8px}.ctn small{display:block;font-weight:400;font-size:12px;color:#8a6a4a}.ctit.sel .ctn small{color:#ffe8a3}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.clues li.new{animation:none}}
 </style>
@@ -2018,7 +2022,7 @@ const MODES={
  undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
  business:{n:"Business",s:"India's Monopoly. Buy cities from Tirupati to Hyderabad, build houses and hotels, collect rent, bankrupt your friends. Richest after 30 rounds wins. Long game (45–90 min).",tm:0,b:1},
  checkers:{n:"Chinese Checkers",s:"Race your 10 marbles across the star. Hop over any marble and chain jumps for huge moves, and block your rivals. Pure strategy (30–60 min).",tm:0,b:1},
- ct:{n:"ColdTrace 🔎",s:"Reopen a cold case! Everyone holds secret evidence. Test theories (who, how, where), others secretly disprove them, and the first correct accusation closes the case. 2–6 players.",tm:0,b:1},
+ ct:{n:"ColdTrace 🔎",s:"A brand-new cold case every game: random crime, city, year and suspects with motives. Hold secret evidence, test theories, use the forensics lab, watch for breaking news, and crack it before the case goes cold! 2–6 players.",tm:0,b:1},
  blk:{n:"Blockade",s:"Strategy race for 2–4. Move your pawn to the far side, or drop walls to block your rivals' path. Every wall counts!",tm:0,b:1},
  striv:{n:"Snakes & Trivia",s:"Snakes & Ladders with a twist: land on a ladder and answer a film question to climb it. Land on a snake and answer right to escape!",tm:0,b:1},
  hex:{n:"Hex",s:"Pure strategy for 2. Take turns placing stones on a hex board. Connect your two sides before your rival connects theirs.",tm:0,b:1},
@@ -2704,6 +2708,7 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
  else if(!mine)ctl+=`<p class="turn">${esc(nm(cur))}'s turn…</p>`;
  app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(!a)return;const[k,x,y]=a.split(":");
   if(k==="CS"){sendBoard({show:x.replace("_",":")});return}if(k==="CP"){ctSel[x]=ctSel[x]===+y?-1:+y;ctArm=false;renderBoard2(V);return}if(k==="CX"){const c=x+":"+y;ctNotes[c]=!ctNotes[c];renderBoard2(V);return}
+  if(k==="CL"){if(x==="o"){ctLabPick=true;renderBoard2(V)}else if(x==="x"){ctLabPick=false;renderBoard2(V)}else{ctLabPick=false;sendBoard({lab:x})}return}
   if(k==="CG"){if(x==="s")sendBoard({sug:{...ctSel}});else if(x==="e")sendBoard({end:1});else if(x==="a"){if(!ctArm){ctArm=true;renderBoard2(V)}else{ctArm=false;sendBoard({acc:{...ctSel}})}}return}
   if(k==="BM"){bkSel=null;sendBoard({mv:[+x,+y]});return}if(k==="BX"){bkMode=x;bkSel=null;renderBoard2(V);return}if(k==="BA"){bkSel={r:+x,c:+y};renderBoard2(V);return}
   if(k==="BW"){if(!bkSel)return;const w={r:bkSel.r,c:bkSel.c,o:x};bkSel=null;bkMode="move";sendBoard({wall:w});return}
@@ -2860,65 +2865,72 @@ function bkRender(v,bs,mine,nm){const S=40,G=6,P=S+G,W=BKN*P-G,me_=me.id,moves=m
   else{const okH=bkWallOK(bs,{r:bkSel.r,c:bkSel.c,o:"h"}),okV=bkWallOK(bs,{r:bkSel.r,c:bkSel.c,o:"v"});ctl+=`<div class="row" style="justify-content:center"><button class="btn" data-bd="BW:h" ${okH?"":"disabled"}>━ Horizontal</button><button class="btn" data-bd="BW:v" ${okV?"":"disabled"}>┃ Vertical</button></div>${!okH&&!okV?`<p class="hint">No wall fits here. Pick another square.</p>`:""}`}}
  return{main,ctl}}
 
-// ===== ColdTrace: a cold-case investigation (Cluedo-style deduction) =====
-const CT_CASES=[
-{t:"The Charminar Emerald",y:1998,intro:"In the monsoon of 1998, the Nizam-era emerald necklace vanished from a museum near Charminar. The file was closed without an arrest. Fresh evidence has turned up. Who took it, how, and where was it hidden?",
- w:["Inspector Raghava (retired cop)","Lakshmi Devi (museum curator)","Babu Rao (night watchman)","Sameer Khan (antique dealer)","Dr. Kavya (historian)","Ricky (film stuntman)"],
- h:["A duplicate key","A fake power cut","Disguised as a cleaner","Through the rooftop","Swapped with a replica","Bribed the guard"],
- p:["Laad Bazaar","Chowmahalla Palace","An Irani café backroom","A Begum Bazaar godown","Golconda Fort","The old railway yard"]},
-{t:"The Lost Film Reel",y:2004,intro:"Two days before release, the only print of a big-budget Telugu film disappeared from a Hyderabad studio. The film was shelved and the case went cold. Twenty years later, the investigation reopens.",
- w:["The hero's manager","A rival producer","The music director's assistant","Chinna (spot boy)","The film editor","A gossip journalist"],
- h:["Hidden in a costume trunk","Sent by courier","Swapped the film canister","Bribed the lab technician","Burned a fake copy","Smuggled out in a van"],
- p:["Annapurna Studios","Ramoji Film City","Prasad's lab","Film Nagar","Shamshabad airport","An Araku shooting spot"]},
-{t:"Missing on the Araku Express",y:2011,intro:"A wealthy coffee-estate owner boarded the Vizag–Araku train and never got off. His case was never solved. Now a torn ticket stub has reopened the file.",
- w:["His business partner","The ticket collector","His nephew Kiran","The tea vendor","A private detective","His ex-wife"],
- h:["Drugged chai","A forged ticket","Got off at a tiny halt","Hidden in the luggage van","Paid off the loco pilot","Changed disguise in a tunnel"],
- p:["Borra Caves","Visakhapatnam station","A coffee estate","Simhachalam","Kailasagiri hill","Tyda halt"]},
-{t:"The Tirupati Hundi Mystery",y:1987,intro:"A locked box of old temple donations went missing on its way to the bank in 1987. No one was ever charged. A retired clerk's diary has now surfaced.",
- w:["The bank clerk","The jeep driver","A temple accountant","The security guard","A visiting businessman","The clerk's cousin"],
- h:["A forged signature","A staged jeep breakdown","Swapped identical boxes","A ghat-road detour","Hidden in a flower basket","A late-night lorry"],
- p:["The Alipiri steps","Tiruchanoor","Chandragiri Fort","Srikalahasti","Renigunta station","A Puttur farmhouse"]}];
+// ===== ColdTrace: every game is a freshly generated cold case =====
+const CTX={
+ city:["Hyderabad","Visakhapatnam","Vijayawada","Tirupati","Warangal","Kakinada","Rajahmundry","Guntur","Nellore","Araku Valley","Kurnool","Srikakulam"],
+ obj:[["the Nizam-era emerald necklace","theft"],["the only print of an unreleased film","theft"],["a box of old temple donations","theft"],["a vintage 1965 Royal Enfield","theft"],["the secret family biryani recipe","theft"],["a signed World Cup cricket bat","theft"],["the original script of a blockbuster","theft"],["a 200-year-old Kalamkari tapestry","theft"],["a famous Carnatic singer's golden veena","theft"],["the prize-winning Banganapalle mango tree's grafts","theft"],["a wealthy coffee-estate owner","vanish"],["a famous magician, mid-show","vanish"],["a lottery winner and his ticket","vanish"],["the town's beloved radio announcer","vanish"],["the blueprints of a new bridge","theft"],["a ship's entire cargo of chillies","theft"]],
+ open:["The file was closed without an arrest.","The police called it 'unsolvable'.","Newspapers called it the crime of the decade, then forgot it.","Everyone had a theory. Nobody had proof."],
+ hook:["Now an anonymous letter has reopened the case.","A dying witness has asked to speak to you.","A torn diary page was found in an old trunk.","A pawn-shop receipt has surfaced after decades.","A forgotten roll of film has just been developed.","A retired constable has finally broken his silence."],
+ sus:[["🕵️","Inspector Raghava","a retired cop","he was paid to look away"],["🏛️","Lakshmi Devi","the museum curator","she was about to be fired"],["🔦","Babu Rao","the night watchman","his daughter's wedding was due"],["🏺","Sameer Khan","an antique dealer","he owed a Mumbai collector"],["📚","Dr. Kavya","a historian","she wanted the discovery for her book"],["🤸","Ricky","a film stuntman","a director promised him a lead role"],["🎬","Chinna","a spot boy","he was humiliated on set"],["📰","Padmaja","a gossip journalist","she needed a front-page scoop"],["🎻","Pandit Venkat","a music teacher","his student stole his fame"],["🚖","Yadagiri","an auto driver","he knew every lane of the city"],["💼","Mr. Reddy","a real-estate tycoon","the land under it was worth crores"],["🍲","Amma Kamala","the canteen cook","she remembered every face"],["🎓","Vamsi","an engineering student","he was drowning in loans"],["⛪","Father Joseph","the parish priest","he was protecting someone"],["💍","Saroja","a jeweller's widow","her husband was cheated years ago"],["🎩","Mysterio Murthy","a street magician","he loved an impossible trick"],["🧾","Seshagiri","the bank clerk","he spotted the money trail first"],["🚂","Govind","the ticket collector","he had a second, secret family"],["🌾","Ramaiah","a farmer","the crime ruined his harvest"],["👑","Raja Saheb","a fallen zamindar","it once belonged to his family"],["🎤","Sunny","a radio jockey","his show was being cancelled"],["🧪","Dr. Prasad","a chemist","his experiment needed funding"],["🏏","Kiran","a local cricket star","he was blackmailed after a fixing rumour"],["🛺","Bujji","a petty thief","he wanted one big score"]],
+ how:["with a duplicate key","during a fake power cut","disguised as a cleaner","through the rooftop","by swapping it with a replica","by bribing the guard","using a drugged cup of chai","hidden inside a wedding procession","during the Ganesh immersion crowd","with a forged signature","by staging a jeep breakdown","through a forgotten tunnel","in a lorry of onion sacks","by faking a fire alarm","under cover of a cricket match broadcast","with help from a lookalike","by switching the luggage tags","during a sudden cyclone warning"],
+ place:["Charminar","Laad Bazaar","Golconda Fort","an Irani café backroom","Begum Bazaar","the old railway yard","Hussain Sagar","Borra Caves","RK Beach","Kanaka Durga temple steps","Prakasam Barrage","the Alipiri steps","Thousand Pillar Temple","Kakinada port","the Godavari bridge","Kondapalli fort","Kailasagiri hill","a coffee estate","Ramoji Film City","Prasad's IMAX","a paddy field shed","the bus stand cloakroom","a closed single-screen theatre","a toddy shop","the university library","a lighthouse"],
+ news:["📰 CCTV footage clears %s.","🧾 A receipt proves it wasn't %s.","🗣️ A tea vendor's statement rules out %s.","🔬 Forensics: no trace of %s.","📼 An old VHS tape eliminates %s.","📞 Phone records rule out %s."]};
 const CTK={w:"Who",h:"How",p:"Where"};
 function ctName(cs,c){const [k,i]=c.split(":");return cs[k][+i]}
-function ctInit(bs){const ci=Math.floor(Math.random()*CT_CASES.length),cs=CT_CASES[ci],r=()=>Math.floor(Math.random()*6);
- bs.ci=ci;const sol={w:r(),h:r(),p:r()};const cards=[];for(const k of "whp")for(let i=0;i<6;i++)if(sol[k]!==i)cards.push(k+":"+i);
- const deck=shuf(cards);bs.sec={};bs.order.forEach(id=>bs.sec[id]={hand:[],seen:[]});deck.forEach((c,k)=>bs.sec[bs.order[k%bs.order.length]].hand.push(c));
- bs.sol=null;H.ctSol=sol;bs.need="sugg";bs.out={};bs.q=null;bs.cnt={};bs.order.forEach(id=>bs.cnt[id]=bs.sec[id].hand.length)}
+function ctGen(){const pick=(a,n)=>shuf(a).slice(0,n),r=a=>a[Math.floor(Math.random()*a.length)];
+ const city=r(CTX.city),[obj,kind]=r(CTX.obj),yr=1972+Math.floor(Math.random()*40),no=100+Math.floor(Math.random()*900),sus=pick(CTX.sus,6);
+ const title=kind==="vanish"?`The ${city} Vanishing`:`The ${city} ${["Heist","Affair","Mystery","Riddle","Job"][Math.floor(Math.random()*5)]}`;
+ const intro=`${city}, ${yr}. ${kind==="vanish"?`${obj.replace(/^./,c=>c.toUpperCase())} disappeared without a trace.`:`Someone stole ${obj}.`} ${r(CTX.open)} ${r(CTX.hook)} Who did it, how, and where?`;
+ return{t:title,y:yr,no,city,intro,kind,w:sus.map(s=>`${s[0]} ${s[1]}`),role:sus.map(s=>s[2]),mot:sus.map(s=>s[3]),h:pick(CTX.how,6),p:pick(CTX.place,6)}}
+function ctInit(bs){const cs=ctGen(),r=()=>Math.floor(Math.random()*6),sol={w:r(),h:r(),p:r()},cards=[];for(const k of "whp")for(let i=0;i<6;i++)if(sol[k]!==i)cards.push(k+":"+i);
+ bs.cs=cs;H.ctSol=sol;bs.sol=null;const deck=shuf(cards);bs.sec={};bs.order.forEach(id=>bs.sec[id]={hand:[],seen:[],lab:1});deck.forEach((c,k)=>bs.sec[bs.order[k%bs.order.length]].hand.push(c));
+ bs.need="sugg";bs.out={};bs.q=null;bs.cnt={};bs.order.forEach(id=>bs.cnt[id]=bs.sec[id].hand.length);bs.rnd=1;bs.coldAt=bs.order.length<=2?9:bs.order.length<=4?8:7;bs.news=[];bs.lab={};bs.order.forEach(id=>bs.lab[id]=1)}
 function ctTheory(t){return ["w:"+(+t.w),"h:"+(+t.h),"p:"+(+t.p)]}
-function ctInput(bs,id,v){const cs=CT_CASES[bs.ci],cur=bs.order[bs.turn],nm=nameOf(id);
+function ctNext(bs){const prev=bs.turn;b2Next(bs);if(bs.turn<=prev){bs.rnd++;
+  if(bs.rnd>bs.coldAt){bs.sol=H.ctSol;bs.cold=1;bLog(bs,"❄️ Time's up. The trail went cold again… nobody solved it.");bs.ranks=[];finishBoard();return true}
+  if(bs.rnd%2===0&&bs.news.length<3){const pool=bs.order.flatMap(o=>bs.sec[o].hand).filter(c=>!bs.news.some(n=>n.c===c));if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)],txt=CTX.news[Math.floor(Math.random()*CTX.news.length)].replace("%s",ctName(bs.cs,c).replace(/^\S+ /,""));bs.news.push({c,txt});bLog(bs,"BREAKING: "+txt)}}}
+ return false}
+function ctInput(bs,id,v){const cs=bs.cs,cur=bs.order[bs.turn],nm=nameOf(id),adv=()=>{bs.need="sugg";bs.q=null;if(ctNext(bs))return;publish()};
  if(v.show!==undefined){if(bs.need!=="show"||!bs.q||bs.q.resp!==id)return;const c=String(v.show);if(!bs.sec[id].hand.includes(c)||!ctTheory(bs.q).includes(c))return;
-  bs.sec[bs.q.by].seen.push({c,from:id});bs.q.shownBy=id;bs.need="post";bLog(bs,`🃏 ${nm} showed a card to ${nameOf(bs.q.by)}`);return publish()}
+  bs.sec[bs.q.by].seen.push({c,from:id});bs.q.shownBy=id;bs.need="post";bLog(bs,`🃏 ${nm} slid a card across to ${nameOf(bs.q.by)}`);return publish()}
  if(id!==cur||bs.out[id])return;
+ if(v.lab&&bs.need==="sugg"&&bs.lab[id]){const t=String(v.lab);if(t===id||!bs.sec[t]||!bs.sec[t].hand.length)return;const c=bs.sec[t].hand[Math.floor(Math.random()*bs.sec[t].hand.length)];
+  bs.lab[id]=0;bs.sec[id].seen.push({c,from:t,lab:1});bs.q={by:id,lab:t,shownBy:t};bs.need="post";bLog(bs,`🧪 ${nm} sent ${nameOf(t)}'s evidence to the forensics lab`);return publish()}
  if(v.sug&&bs.need==="sugg"){const th=ctTheory(v.sug);if(th.some(c=>!/^[whp]:[0-5]$/.test(c)))return;bs.q={by:id,w:+v.sug.w,h:+v.sug.h,p:+v.sug.p,resp:null,shownBy:null,none:false};
-  bLog(bs,`🔍 ${nm} asks: ${cs.w[+v.sug.w]} · ${cs.h[+v.sug.h]} · ${cs.p[+v.sug.p]}?`);const n=bs.order.length;
-  for(let k=1;k<n;k++){const o=bs.order[(bs.turn+k)%n],m=bs.sec[o].hand.filter(c=>th.includes(c));if(!m.length){bLog(bs,`${nameOf(o)} has nothing to show`);continue}
-   bs.q.resp=o;if(m.length===1){bs.sec[id].seen.push({c:m[0],from:o});bs.q.shownBy=o;bs.need="post";bLog(bs,`🃏 ${nameOf(o)} showed a card to ${nm}`)}else bs.need="show";return publish()}
-  bs.q.none=true;bs.need="post";bLog(bs,`😮 Nobody could disprove ${nm}'s theory!`);return publish()}
- if(v.acc&&(bs.need==="sugg"||bs.need==="post")){const a={w:+v.acc.w,h:+v.acc.h,p:+v.acc.p},s=H.ctSol,ok=a.w===s.w&&a.h===s.h&&a.p===s.p;
-  bLog(bs,`⚖️ ${nm} accuses: ${cs.w[a.w]} · ${cs.h[a.h]} · ${cs.p[a.p]}`);
-  if(ok){bs.sol=s;bLog(bs,`🏆 Case closed! ${nm} cracked it.`);bs.ranks=[id];return finishBoard()}
-  bs.out[id]=1;bLog(bs,`❌ Wrong! ${nm} is off the case (but must still show cards).`);
-  if(bs.order.every(o=>bs.out[o])){bs.sol=s;bLog(bs,"Nobody solved it. The case goes cold again…");bs.ranks=[];return finishBoard()}
-  bs.need="sugg";bs.q=null;b2Next(bs);return publish()}
- if(v.end&&bs.need==="post"){bs.need="sugg";bs.q=null;b2Next(bs);return publish()}}
-let ctSel={w:-1,h:-1,p:-1},ctNotes={},ctArm=false,ctKey="";
-function ctRender(v,bs,mine,nm){const cs=CT_CASES[bs.ci],my=secret&&secret.round===v.round?secret.b:null,key=v.round+":"+bs.ci;if(key!==ctKey){ctKey=key;ctSel={w:-1,h:-1,p:-1};ctNotes={};ctArm=false}
- const hand=my?my.hand:[],seen=my?my.seen:[],cur=bs.order[bs.turn];let h=`<div class="ctcase"><small>🗂️ COLD CASE · ${cs.y}</small><b>${esc(cs.t)}</b><p>${esc(cs.intro)}</p></div>`;
- if(bs.done){const s=bs.sol;h+=s?`<div class="ans">🔎 It was ${esc(cs.w[s.w])}<small>${esc(cs.h[s.h])}, at ${esc(cs.p[s.p])}</small></div>`:""}
- if(bs.q&&!bs.done){const q=bs.q;h+=`<div class="ctq"><b>${esc(nm(q.by))}'s theory:</b> ${esc(cs.w[q.w])} · ${esc(cs.h[q.h])} · ${esc(cs.p[q.p])}<br>${q.none?"😮 Nobody could disprove it!":q.shownBy?`🃏 ${esc(nm(q.shownBy))} showed a card${q.by===me.id?"":" (only "+esc(nm(q.by))+" saw it)"}`:`⏳ Waiting for ${esc(nm(q.resp))} to pick a card…`}</div>`;
-  if(q.by===me.id&&q.shownBy){const last=seen[seen.length-1];if(last)h+=`<div class="ctshow">👁 ${esc(nm(last.from))} showed you: <b>${esc(ctName(cs,last.c))}</b></div>`}
-  if(bs.need==="show"&&q.resp===me.id){const m=hand.filter(c=>ctTheory(q).includes(c));h+=`<div class="offer"><b>Show ONE of these cards to ${esc(nm(q.by))}</b><div class="qopts">${m.map(c=>`<button class="qo" data-bd="CS:${c.replace(":","_")}">${esc(ctName(cs,c))}</button>`).join("")}</div></div>`}}
+  bLog(bs,`🔍 ${nm}: "${cs.w[+v.sug.w].replace(/^\S+ /,"")}, ${cs.h[+v.sug.h]}, at ${cs.p[+v.sug.p]}?"`);const n=bs.order.length;
+  for(let k=1;k<n;k++){const o=bs.order[(bs.turn+k)%n],m=bs.sec[o].hand.filter(c=>th.includes(c));if(!m.length){bLog(bs,`${nameOf(o)} shrugs: nothing to show`);continue}
+   bs.q.resp=o;if(m.length===1){bs.sec[id].seen.push({c:m[0],from:o});bs.q.shownBy=o;bs.need="post";bLog(bs,`🃏 ${nameOf(o)} slid a card across to ${nm}`)}else bs.need="show";return publish()}
+  bs.q.none=true;bs.need="post";bLog(bs,`😮 Nobody can disprove ${nm}'s theory…`);return publish()}
+ if(v.acc&&(bs.need==="sugg"||bs.need==="post")){const a={w:+v.acc.w,h:+v.acc.h,p:+v.acc.p};if(!["w","h","p"].every(k=>a[k]>=0&&a[k]<6))return;const s=H.ctSol,ok=a.w===s.w&&a.h===s.h&&a.p===s.p;
+  bLog(bs,`⚖️ ${nm} accuses ${cs.w[a.w].replace(/^\S+ /,"")}, ${cs.h[a.h]}, at ${cs.p[a.p]}!`);
+  if(ok){bs.sol=s;bs.conf=ctConfess(cs,s);bLog(bs,`🏆 CASE CLOSED by ${nm}!`);bs.ranks=[id];return finishBoard()}
+  bs.out[id]=1;bLog(bs,`❌ Wrong! ${nm} is taken off the case (but must still show cards).`);
+  if(bs.order.every(o=>bs.out[o])){bs.sol=s;bs.cold=1;bLog(bs,"❄️ Every detective is off the case. It goes cold again…");bs.ranks=[];return finishBoard()}
+  return adv()}
+ if(v.end&&bs.need==="post")return adv()}
+function ctConfess(cs,s){const who=cs.w[s.w].replace(/^\S+ /,""),role=cs.role[s.w];return `“Yes, it was me, ${who}, ${role}. Why? Because ${cs.mot[s.w].replace(/^(he|she) /,"I ").replace(/\b(he|she) was\b/g,"I was").replace(/\b(his|her)\b/g,"my").replace(/\bhim\b/g,"me")}. That night in ${cs.y} I did it ${cs.h[s.h]}, and everything ended at ${cs.p[s.p]}. I thought the case would stay cold forever…”`}
+let ctSel={w:-1,h:-1,p:-1},ctNotes={},ctArm=false,ctKey="",ctLabPick=false;
+function ctRender(v,bs,mine,nm){const cs=bs.cs,my=secret&&secret.round===v.round?secret.b:null,key=v.round+":"+cs.t+cs.y;if(key!==ctKey){ctKey=key;ctSel={w:-1,h:-1,p:-1};ctNotes={};ctArm=false;ctLabPick=false}
+ const hand=my?my.hand:[],seen=my?my.seen:[],cur=bs.order[bs.turn],newsC=bs.news.map(n=>n.c);
+ let h=`<div class="ctcase"><i class="stamp">${bs.done?(bs.cold?"COLD":"SOLVED"):"REOPENED"}</i><small>🗂️ CASE #${cs.no} · ${esc(cs.city.toUpperCase())} · ${cs.y}</small><b>${esc(cs.t)}</b><p>${esc(cs.intro)}</p>
+  ${bs.done?"":`<div class="coldm"><span>❄️ Cold meter</span><div><i style="width:${Math.min(100,(bs.rnd-1)/bs.coldAt*100)}%"></i></div><small>Round ${bs.rnd} of ${bs.coldAt}</small></div>`}</div>`;
+ if(bs.done){const s=bs.sol;if(s)h+=`<div class="ans">🔎 ${esc(cs.w[s.w])}<small>${esc(cs.h[s.h])}, at ${esc(cs.p[s.p])}</small></div>${bs.conf?`<p class="conf">${esc(bs.conf)}</p>`:""}`}
+ if(bs.news.length)h+=`<div class="news">${bs.news.map(n=>`<span>${esc(n.txt)}</span>`).join("")}</div>`;
+ if(bs.q&&!bs.done){const q=bs.q;if(q.lab)h+=`<div class="ctq">🧪 <b>${esc(nm(q.by))}</b> used the forensics lab on ${esc(nm(q.lab))}'s evidence.</div>`;
+  else h+=`<div class="ctq"><b>${esc(nm(q.by))}'s theory:</b> ${esc(cs.w[q.w])} · ${esc(cs.h[q.h])} · ${esc(cs.p[q.p])}<br>${q.none?"😮 Nobody can disprove it!":q.shownBy?`🃏 ${esc(nm(q.shownBy))} showed a card${q.by===me.id?"":" (only "+esc(nm(q.by))+" saw it)"}`:`⏳ Waiting for ${esc(nm(q.resp))} to choose a card…`}</div>`;
+  if(q.by===me.id&&q.shownBy){const last=seen[seen.length-1];if(last)h+=`<div class="ctshow">${last.lab?"🧪 Lab result from":"👁"} ${esc(nm(last.from))}${last.lab?"":" showed you"}: <b>${esc(ctName(cs,last.c))}</b></div>`}
+  if(bs.need==="show"&&q.resp===me.id){const m=hand.filter(c=>ctTheory(q).includes(c));h+=`<div class="offer"><b>Secretly show ONE card to ${esc(nm(q.by))}</b><div class="qopts">${m.map(c=>`<button class="qo" data-bd="CS:${c.replace(":","_")}">${esc(ctName(cs,c))}</button>`).join("")}</div></div>`}}
  const myTurn=mine&&!bs.out[me.id]&&(bs.need==="sugg"||bs.need==="post");
- h+=`<label class="l">📓 Your notebook ${myTurn?"· tap to pick a theory":"· tap ✗ to cross out"}</label>`;
- for(const k of "whp"){h+=`<div class="ctcat"><span>${CTK[k]}</span>${cs[k].map((x,i)=>{const c=k+":"+i,inH=hand.includes(c),sn=seen.find(s=>s.c===c),cr=ctNotes[c],sel=ctSel[k]===i;
-   return `<div class="ctit${sel?" sel":""}${inH||sn||cr?" no":""}"><button class="ctn" data-bd="CP:${k}:${i}">${esc(x)}</button><em>${inH?"✋ yours":sn?"👁 "+esc(nm(sn.from)):""}</em><button class="ctx${cr?" on":""}" data-bd="CX:${k}:${i}">✗</button></div>`}).join("")}</div>`}
+ if(myTurn&&ctLabPick&&bs.need==="sugg")h+=`<div class="offer"><b>🧪 Whose evidence goes to the lab?</b><p class="hint">You'll secretly see one random card from their hand. One use per game, and it uses your turn's question.</p><div class="qopts">${bs.order.filter(o=>o!==me.id).map(o=>`<button class="qo" data-bd="CL:${o}">${esc(nm(o))}</button>`).join("")}</div><button class="btn ghost wide" data-bd="CL:x">Cancel</button></div>`;
+ h+=`<label class="l">📓 Detective's notebook ${myTurn?"· tap to build a theory":"· tap ✗ to cross out"}</label>`;
+ for(const k of "whp"){h+=`<div class="ctcat"><span>${CTK[k]}</span>${cs[k].map((x,i)=>{const c=k+":"+i,inH=hand.includes(c),sn=seen.find(s=>s.c===c),nw=newsC.includes(c),cr=ctNotes[c],sel=ctSel[k]===i;
+   return `<div class="ctit${sel?" sel":""}${inH||sn||nw||cr?" no":""}"><button class="ctn" data-bd="CP:${k}:${i}">${esc(x)}${k==="w"?`<small>${esc(cs.role[i])} · motive: ${esc(cs.mot[i])}</small>`:""}</button><em>${inH?"✋ yours":sn?(sn.lab?"🧪 ":"👁 ")+esc(nm(sn.from)):nw?"📰 cleared":""}</em><button class="ctx${cr?" on":""}" data-bd="CX:${k}:${i}">✗</button></div>`}).join("")}</div>`}
  let ctl="";
  if(myTurn){const full=ctSel.w>=0&&ctSel.h>=0&&ctSel.p>=0;
-  ctl=`<div class="row" style="flex-wrap:wrap;justify-content:center">${bs.need==="sugg"?`<button class="btn ok" data-bd="CG:s" ${full?"":"disabled"}>🔍 Test this theory</button>`:`<button class="btn" data-bd="CG:e">End turn ➡️</button>`}<button class="btn ${ctArm?"":"ghost"}" data-bd="CG:a" ${full?"":"disabled"} style="${ctArm?"background:#c92a2a;color:#fff":""}">${ctArm?"⚖️ Tap again: I'm sure!":"⚖️ Accuse"}</button></div>
-   <p class="hint">${full?"Theory: "+esc(cs.w[ctSel.w])+" · "+esc(cs.h[ctSel.h])+" · "+esc(cs.p[ctSel.p]):"Pick one Who, one How and one Where."} A wrong accusation takes you off the case!</p>`}
- else if(!bs.done)ctl=bs.out[me.id]?`<p class="hint">You're off the case, but you still show cards when asked.</p>`:`<p class="turn">${esc(nm(cur))} is investigating…</p>`;
+  ctl=`<div class="row" style="flex-wrap:wrap;justify-content:center">${bs.need==="sugg"?`<button class="btn ok" data-bd="CG:s" ${full?"":"disabled"}>🔍 Test theory</button>${bs.lab[me.id]?`<button class="btn ghost" data-bd="CL:o">🧪 Lab (1)</button>`:""}`:`<button class="btn" data-bd="CG:e">End turn ➡️</button>`}<button class="btn ${ctArm?"":"ghost"}" data-bd="CG:a" ${full?"":"disabled"} style="${ctArm?"background:#c92a2a;color:#fff":""}">${ctArm?"⚖️ Tap again: I'm sure!":"⚖️ Accuse"}</button></div>
+   <p class="hint">${full?"Theory: "+esc(cs.w[ctSel.w])+", "+esc(cs.h[ctSel.h])+", at "+esc(cs.p[ctSel.p]):"Pick one Who, one How and one Where."} A wrong accusation takes you off the case!</p>`}
+ else if(!bs.done)ctl=bs.out[me.id]?`<p class="hint">You're off the case, but you still show cards when asked.</p>`:`<p class="turn">🕵️ ${esc(nm(cur))} is investigating…</p>`;
  return{main:h,ctl}}
-
 
 // ---------- packs: heavy map data + Leaflet load only when a game needs them ----------
 const PACKV={"geo": "f9cbe22f", "shapes": "ff00a586", "atlas": "ce16b2d2"},LEAF_CSS="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css",LEAF_JS="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js",LEAF_JS2="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
@@ -3113,7 +3125,7 @@ function nameOf(id){return H.players[id]?H.players[id].name:"?"}
 function bLog(bs,s){bs.log.unshift(s);bs.log=bs.log.slice(0,6)}
 function nextTurn(bs){bs.turn=(bs.turn+1)%bs.order.length;bs.sixes=0;if(H.mode==="ludo")bs.need="roll"}
 function boardInput(id,v){const bs=H.bs;if(!bs||H.phase!=="clue"||bs.done||!v)return;const cur=bs.order[bs.turn];
- if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");if(H.mode==="business")bzNext(bs);else if(H.mode==="ct"&&bs.need==="show"&&bs.q){const m=bs.sec[bs.q.resp].hand.filter(c=>ctTheory(bs.q).includes(c));return ctInput(bs,bs.q.resp,{show:m[0]})}else if(B2(H.mode)){if(H.mode==="ct"){bs.need="sugg";bs.q=null}bs.drew=false;b2Next(bs)}else nextTurn(bs);return publish()}
+ if(v.skip&&id===me.id&&role==="host"){bLog(bs,nameOf(cur)+"'s turn was skipped");if(H.mode==="business")bzNext(bs);else if(H.mode==="ct"&&bs.need==="show"&&bs.q&&!bs.q.lab){const m=bs.sec[bs.q.resp].hand.filter(c=>ctTheory(bs.q).includes(c));return ctInput(bs,bs.q.resp,{show:m[0]})}else if(B2(H.mode)){if(H.mode==="ct"){bs.need="sugg";bs.q=null;if(ctNext(bs))return}bs.drew=false;if(H.mode!=="ct")b2Next(bs)}else nextTurn(bs);return publish()}
  if(H.mode==="business"&&(v.trade||v.tact))return bzTrade(bs,id,v);
  if(H.mode==="ct"&&v&&v.show!==undefined)return ctInput(bs,id,v);
  if(id!==cur)return;if(H.mode==="business")return bzInput(bs,id,v);if(B2(H.mode))return board2Input(bs,id,v);if(H.mode==="checkers")return ccInput(bs,id,v);
