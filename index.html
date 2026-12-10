@@ -2013,6 +2013,7 @@ const MODES={
  undercover:{n:"Undercover",s:"Everyone gets a secret word, one player's is slightly different. Give a clue, then vote out the undercover!",tm:0,p:1},
  business:{n:"Business",s:"India's Monopoly. Buy cities from Tirupati to Hyderabad, build houses and hotels, collect rent, bankrupt your friends. Richest after 30 rounds wins. Long game (45–90 min).",tm:0,b:1},
  checkers:{n:"Chinese Checkers",s:"Race your 10 marbles across the star. Hop over any marble and chain jumps for huge moves, and block your rivals. Pure strategy (30–60 min).",tm:0,b:1},
+ blk:{n:"Blockade",s:"Strategy race for 2–4. Move your pawn to the far side, or drop walls to block your rivals' path. Every wall counts!",tm:0,b:1},
  striv:{n:"Snakes & Trivia",s:"Snakes & Ladders with a twist: land on a ladder and answer a film question to climb it. Land on a snake and answer right to escape!",tm:0,b:1},
  hex:{n:"Hex",s:"Pure strategy for 2. Take turns placing stones on a hex board. Connect your two sides before your rival connects theirs.",tm:0,b:1},
  uno:{n:"Uno",s:"The classic card game for 2–6. Match the colour or number, use Skip, Reverse, +2 and Wild +4. First to empty their hand wins!",tm:0,b:1},
@@ -2146,7 +2147,7 @@ function onState(s){const newRound=s.round!==lastRound;
 // ---------- shared render ----------
 let pGame=null;
 const famOf=m=>isGeo(m)||isMp(m)?"geo":isParty(m)?"party":isBoard(m)?"board":"movie";
-function lobbyBrowse(v){const hg=famOf(v.mode),g=pGame||hg,T={movie:["🎬 Movies","Guess the Telugu film"],geo:["🌍 Maps","GeoGuesser, Flags, Map Shapes & more"],party:["🎲 Party","Who Am I, Undercover & more"],board:["🎯 Board","Business, Uno, Battleship, Connect Four & more"]};
+function lobbyBrowse(v){const hg=famOf(v.mode),g=pGame||hg,T={movie:["🎬 Movies","Guess the Telugu film"],geo:["🌍 Maps","GeoGuesser, Flags, Map Shapes & more"],party:["🎲 Party","Who Am I, Undercover & more"],board:["🎯 Board","Business, Uno, Blockade, Battleship & more"]};
  const hm=MODES[v.mode];
  return `<div class="hostpick"><small>The host has picked</small><b>${T[hg][0].split(" ")[0]} ${esc(hm?hm.n:"")}</b>${hm?`<span>${esc(hm.s)}</span>`:""}</div>
  <label class="l">All games on the site · browse while you wait</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)">${Object.entries(T).map(([k,x])=>`<button class="chip" data-pg="${k}" aria-pressed="${g===k}"><b>${x[0]}${k===hg?" ✓":""}</b><span>${x[1]}</span></button>`).join("")}</div>
@@ -2586,7 +2587,7 @@ function connBox(v,box){const sh=v.show||{},key=v.round+":"+v.mode;if(key!==cxKe
  box.querySelector('#cxGo').onclick=()=>{if(cxSel.length!==4)return;sendAuto({pick:cxSel.slice()})}}
 
 // ===== Connect Four, Ultimate Tic-Tac-Toe, Battleship, Uno =====
-const B2=m=>["c4","uttt","bship","uno","hex"].includes(m);
+const B2=m=>["c4","uttt","bship","uno","hex","blk"].includes(m);
 let bsSecCache={},bsTgt=null,unoWild=null;
 function bsPub(bs){if(!bs||!(bs.sec||bs.deck))return bs;const o={...bs};delete o.sec;delete o.deck;return o}
 function bsSendSecrets(){const bs=H.bs;if(!bs||!bs.sec)return;for(const id in bs.sec){const s=JSON.stringify(bs.sec[id]);if(bsSecCache[id]===s)continue;bsSecCache[id]=s;const m={round:H.round,b:bs.sec[id]};pub("/x/"+id,m,true);if(id===me.id)secret=m}}
@@ -2595,6 +2596,7 @@ function makeBoard2(bs){const n=bs.order.length;bsSecCache={};
  if(H.mode==="c4"){bs.W=n>2?9:7;bs.Hh=n>2?7:6;bs.g=Array(bs.W*bs.Hh).fill(-1);bs.lastC=-1}
  if(H.mode==="uttt"){bs.c=Array(81).fill(-1);bs.sm=Array(9).fill(-1);bs.nx=-1;bs.lastC=-1}
  if(H.mode==="hex"){bs.hx=Array(HXN*HXN).fill(-1);bs.lastC=-1}
+ if(H.mode==="blk")bkInit(bs);
  if(H.mode==="bship"){bs.N=8;bs.shots={};bs.sunk={};bs.out={};bs.outs=[];bs.sec={};bs.left={};
   bs.order.forEach(id=>{bs.shots[id]={};bs.sunk[id]=[];const ships=bsPlace(8,[4,3,3,2,2]);bs.sec[id]={ships};bs.left[id]=ships.length})}
  if(H.mode==="uno"){const C="rgby",d=[];for(const c of C){d.push(c+"0");for(let k=1;k<=9;k++)d.push(c+k,c+k);for(const s of"SRD")d.push(c+s,c+s)}for(let k=0;k<4;k++)d.push("W","W4");
@@ -2607,6 +2609,7 @@ function bsPlace(N,lens){for(let t=0;t<200;t++){const occ=new Set(),ships=[];let
    if(cells.some(near))continue;cells.forEach(x=>occ.add(x));ships.push(cells);placed=true}
   if(!placed){ok=false;break}}if(ok)return ships}return[]}
 function board2Input(bs,id,v){const si=bs.turn,nm=nameOf(id);
+ if(H.mode==="blk")return bkInput(bs,id,v);
  if(H.mode==="hex"){const i=+v.cell;if(!(i>=0&&i<HXN*HXN)||bs.hx[i]>=0)return;bs.hx[i]=si;bs.lastC=i;if(hexWin(bs,si)){bLog(bs,`🏆 ${nm} connected their two sides!`);bs.ranks=[id,...bs.order.filter(o=>o!==id)];return finishBoard()}bLog(bs,`${nm} placed a stone`);b2Next(bs);return publish()}
  if(H.mode==="c4"){const col=+v.col;if(!(col>=0&&col<bs.W))return;let r=-1;for(let k=bs.Hh-1;k>=0;k--)if(bs.g[k*bs.W+col]<0){r=k;break}if(r<0)return;
   const i=r*bs.W+col;bs.g[i]=si;bs.lastC=i;bs.last={id};
@@ -2647,7 +2650,7 @@ function unoCard(c,attrs,big,cls){const col=UNOC[c[0]==="W"?"W":c[0]],v=c==="W"?
  return `<div class="uc${big?" big":""} ${cls||""}" style="background:${col}" ${attrs||""}><span>${v}</span></div>`}
 function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if(!bs){app.innerHTML="";hostPanel();return}
  const nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cur=bs.order[bs.turn],mine=cur===me.id&&!bs.done&&v.phase==="clue",msi=bs.order.indexOf(me.id),my=secret&&secret.round===v.round?secret.b:null;
- const extra=(id,i)=>v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
+ const extra=(id,i)=>v.mode==="blk"?` · 🧱${bs.wl[id]}`:v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
  const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${extra(id,i)}</span>`).join("")}</div>`;
  let main="",ctl="";
  if(v.mode==="c4"){const W=bs.W,Hh=bs.Hh,S=60;let g=`<rect width="${W*S}" height="${Hh*S}" rx="14" fill="#1c3faa"/>`;
@@ -2663,6 +2666,7 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
   for(let b=0;b<9;b++){const s=bs.sm[b];if(s<0)continue;const bx=(b%3)*3*S,by=Math.floor(b/3)*3*S;g+=`<rect x="${bx}" y="${by}" width="${3*S}" height="${3*S}" fill="#fff" opacity=".7" pointer-events="none"/>`+(s===0?`<text x="${bx+1.5*S}" y="${by+2.3*S}" font-size="${2.6*S}" text-anchor="middle" fill="${SEATC[0]}" font-weight="900" pointer-events="none">✕</text>`:s===1?`<circle cx="${bx+1.5*S}" cy="${by+1.5*S}" r="${S}" fill="none" stroke="${SEATC[1]}" stroke-width="10" pointer-events="none"/>`:`<text x="${bx+1.5*S}" y="${by+1.9*S}" font-size="${S}" text-anchor="middle" fill="#888" pointer-events="none">draw</text>`)}
   main=`<svg viewBox="0 0 ${9*S} ${9*S}" class="bsvg">${g}</svg>`;ctl=mine?`<p class="turn">Your turn (${msi===0?"✕":"◯"}): play in a yellow board</p>`:msi>1?`<p class="hint">2-player game. You're watching!</p>`:"";
   ctl+=`<p class="hint" style="font-size:13px">Where you play inside a small board decides which board your opponent must play in next. Win 3 small boards in a row to win.</p>`}
+ if(v.mode==="blk"){if(!mine){bkMode="move";bkSel=null}const R=bkRender(v,bs,mine,nm);main=R.main;ctl=R.ctl+`<p class="hint" style="font-size:13px">Race your pawn to the edge marked in your colour. Each turn: move one square, or place a wall to block others. Walls can never fully trap anyone.</p>`}
  if(v.mode==="hex"){main=hexSVG(bs,mine);ctl=(mine?`<p class="turn">Your turn: place a stone</p>`:msi>1?`<p class="hint">2-player game. You're watching!</p>`:"")+`<p class="hint" style="font-size:13px"><b style="color:${SEATC[0]}">${esc(nm(bs.order[0]))}</b> connects top ↔ bottom · <b style="color:${SEATC[1]}">${esc(nm(bs.order[1]||""))}</b> connects left ↔ right. First unbroken chain wins!</p>`}
  if(v.mode==="bship"){const N=bs.N,grid=(tid,mineG)=>{let h=`<div class="bsg" style="grid-template-columns:repeat(${N},1fr)">`;const shots=bs.shots[tid]||{},sunk=(bs.sunk[tid]||[]).flat(),myShips=mineG&&my?my.ships.flat():[];
    for(let c=0;c<N*N;c++){const s=shots[c],sk=sunk.includes(c),own=myShips.includes(c),can=!mineG&&mine&&!s&&!bs.out[tid];h+=`<span class="${s==="h"?"hit":s==="m"?"miss":""}${sk?" sunk":""}${own?" ship":""}${can?" can":""}" ${can?`data-bd="F:${tid}:${c}"`:""}>${s==="h"?(sk?"☠":"✸"):s==="m"?"•":""}</span>`}return h+`</div>`};
@@ -2679,6 +2683,8 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
  if(bs.done)ctl=`<div class="ans">${bs.ranks&&bs.ranks.length?`🏆 ${esc(nm(bs.ranks[0]))} wins!`:"🤝 It's a draw!"}<small>${(bs.ranks||[]).map((id,k)=>`${k+1}. ${esc(nm(id))} (+${[5,3,1][k]||0})`).join(" · ")}</small></div>`;
  else if(!mine)ctl+=`<p class="turn">${esc(nm(cur))}'s turn…</p>`;
  app.onclick=e=>{const b=e.target.closest("[data-bd]");if(!b)return;const a=b.getAttribute("data-bd");if(!a)return;const[k,x,y]=a.split(":");
+  if(k==="BM"){bkSel=null;sendBoard({mv:[+x,+y]});return}if(k==="BX"){bkMode=x;bkSel=null;renderBoard2(V);return}if(k==="BA"){bkSel={r:+x,c:+y};renderBoard2(V);return}
+  if(k==="BW"){if(!bkSel)return;const w={r:bkSel.r,c:bkSel.c,o:x};bkSel=null;bkMode="move";sendBoard({wall:w});return}
   if(k==="K")sendBoard({col:+x});else if(k==="U")sendBoard({cell:+x});else if(k==="F")sendBoard({t:x,c:+y});else if(k==="G"){bsTgt=x;renderBoard2(V)}
   else if(k==="P"){const c=my&&my.hand[+x];if(!c)return;if(c[0]==="W"){unoWild=+x;renderBoard2(V)}else sendBoard({play:+x})}
   else if(k==="PC"){const i=unoWild;unoWild=null;sendBoard({play:i,col:x})}else if(k==="PX"){unoWild=null;renderBoard2(V)}else if(k==="DR")sendBoard({draw:1});else if(k==="PS")sendBoard({pass:1})};
@@ -2792,6 +2798,45 @@ function resolveQ(bs,id,q,ok,nm){if(q.lad){if(ok){bs.pos[id]=q.to;bLog(bs,`✅ $
  else{if(ok)bLog(bs,`✅ ${nm} answered right and escaped the snake!`);else{bs.pos[id]=q.to;bLog(bs,`❌ ${nm} got it wrong. Bitten! Down to ${q.to} 🐍`)}}strivAfter(bs,id,q.d)}
 function strivAfter(bs,id,d){if(bs.pos[id]===100){bs.ranks=bs.order.slice().sort((a,b)=>bs.pos[b]-bs.pos[a]);return finishBoard()}if(d!==6)nextTurn(bs);else bLog(bs,"Six! Roll again");publish()}
 setInterval(()=>{if(!H||H.mode!=="striv"||H.phase!=="clue"||!H.bs||!H.bs.q)return;if(Date.now()>H.bs.q.end){const bs=H.bs,q=bs.q,id=bs.order[bs.turn];bs.q=null;bLog(bs,`⏰ Time's up for ${nameOf(id)}`);resolveQ(bs,id,q,false,nameOf(id))}},500);
+
+// ===== Blockade (Quoridor-style): race to the far side, place walls to block =====
+const BKN=9,BKSTART=[[8,4],[0,4],[4,0],[4,8]];
+const bkGoal=(si,r,c)=>si===0?r===0:si===1?r===BKN-1:si===2?c===BKN-1:c===0;
+function bkHas(bs,o,r,c){return bs.walls.some(w=>w.o===o&&w.r===r&&w.c===c)}
+function bkBlocked(bs,r,c,r2,c2){if(r2===r+1)return bkHas(bs,"h",r,c)||bkHas(bs,"h",r,c-1);if(r2===r-1)return bkHas(bs,"h",r2,c)||bkHas(bs,"h",r2,c-1);
+ if(c2===c+1)return bkHas(bs,"v",r,c)||bkHas(bs,"v",r-1,c);if(c2===c-1)return bkHas(bs,"v",r,c2)||bkHas(bs,"v",r-1,c2);return true}
+const BKD=[[-1,0],[1,0],[0,-1],[0,1]],bkIn=(r,c)=>r>=0&&c>=0&&r<BKN&&c<BKN;
+function bkDist(bs,si,from){const [r0,c0]=from,seen=new Set([r0*BKN+c0]),q=[[r0,c0,0]];while(q.length){const [r,c,d]=q.shift();if(bkGoal(si,r,c))return d;
+ for(const [dr,dc] of BKD){const a=r+dr,b=c+dc;if(bkIn(a,b)&&!seen.has(a*BKN+b)&&!bkBlocked(bs,r,c,a,b)){seen.add(a*BKN+b);q.push([a,b,d+1])}}}return Infinity}
+function bkMoves(bs,id){const [r,c]=bs.pos[id],occ=(a,b)=>bs.order.some(o=>o!==id&&bs.pos[o][0]===a&&bs.pos[o][1]===b),out=[];
+ for(const [dr,dc] of BKD){const a=r+dr,b=c+dc;if(!bkIn(a,b)||bkBlocked(bs,r,c,a,b))continue;if(!occ(a,b)){out.push([a,b]);continue}
+  const a2=a+dr,b2=c+dc;if(bkIn(a2,b2)&&!bkBlocked(bs,a,b,a2,b2)&&!occ(a2,b2)){out.push([a2,b2]);continue}
+  for(const [er,ec] of dr?[[0,-1],[0,1]]:[[-1,0],[1,0]]){const a3=a+er,b3=b+ec;if(bkIn(a3,b3)&&!bkBlocked(bs,a,b,a3,b3)&&!occ(a3,b3))out.push([a3,b3])}}return out}
+function bkWallOK(bs,w){const {r,c,o}=w;if(!(r>=0&&c>=0&&r<BKN-1&&c<BKN-1)||!"hv".includes(o))return false;
+ if(bkHas(bs,"h",r,c)||bkHas(bs,"v",r,c))return false;if(o==="h"&&(bkHas(bs,"h",r,c-1)||bkHas(bs,"h",r,c+1)))return false;if(o==="v"&&(bkHas(bs,"v",r-1,c)||bkHas(bs,"v",r+1,c)))return false;
+ bs.walls.push({r,c,o});const ok=bs.order.every((id,si)=>bkDist(bs,si,bs.pos[id])<Infinity);bs.walls.pop();return ok}
+function bkInit(bs){const n=bs.order.length,wl=n===2?10:n===3?7:5;bs.walls=[];bs.pos={};bs.wl={};bs.order.forEach((id,si)=>{bs.pos[id]=BKSTART[si].slice();bs.wl[id]=wl})}
+function bkInput(bs,id,v){const si=bs.turn,nm=nameOf(id);
+ if(Array.isArray(v.mv)){const [r,c]=v.mv.map(Number);if(!bkMoves(bs,id).some(m=>m[0]===r&&m[1]===c))return;bs.pos[id]=[r,c];bs.lastMv={id,r,c};
+  if(bkGoal(si,r,c)){bLog(bs,`🏆 ${nm} reached the far side!`);bs.ranks=[id,...bs.order.filter(o=>o!==id).sort((a,b)=>bkDist(bs,bs.order.indexOf(a),bs.pos[a])-bkDist(bs,bs.order.indexOf(b),bs.pos[b]))];return finishBoard()}
+  bLog(bs,`${nm} moved (${bkDist(bs,si,[r,c])} steps to go)`);b2Next(bs);return publish()}
+ if(v.wall){const w={r:+v.wall.r,c:+v.wall.c,o:String(v.wall.o)};if(bs.wl[id]<=0||!bkWallOK(bs,w))return;bs.walls.push({...w,s:si});bs.wl[id]--;bs.lastW=bs.walls.length-1;
+  bLog(bs,`🧱 ${nm} placed a wall (${bs.wl[id]} left)`);b2Next(bs);return publish()}}
+let bkMode="move",bkSel=null;
+function bkRender(v,bs,mine,nm){const S=40,G=6,P=S+G,W=BKN*P-G,me_=me.id,moves=mine?bkMoves(bs,me_):[];let g=`<rect x="-8" y="-8" width="${W+16}" height="${W+16}" rx="12" fill="#5c3a1e"/>`;
+ bs.order.forEach((id,si)=>{const col=SEATC[si];if(si===0)g+=`<rect x="0" y="-7" width="${W}" height="5" rx="2" fill="${col}"/>`;if(si===1)g+=`<rect x="0" y="${W+2}" width="${W}" height="5" rx="2" fill="${col}"/>`;if(si===2)g+=`<rect x="${W+2}" y="0" width="5" height="${W}" rx="2" fill="${col}"/>`;if(si===3)g+=`<rect x="-7" y="0" width="5" height="${W}" rx="2" fill="${col}"/>`});
+ for(let r=0;r<BKN;r++)for(let c=0;c<BKN;c++){const mv=bkMode==="move"&&moves.some(m=>m[0]===r&&m[1]===c),anc=bkMode==="wall"&&mine&&r<BKN-1&&c<BKN-1;
+  g+=`<rect x="${c*P}" y="${r*P}" width="${S}" height="${S}" rx="5" fill="${mv?"#ffe066":"#f3dfb5"}" ${mv?`data-bd="BM:${r}:${c}" style="cursor:pointer"`:anc?`data-bd="BA:${r}:${c}" style="cursor:pointer"`:""}/>`}
+ const wl=(w,col,op)=>w.o==="h"?`<rect x="${w.c*P}" y="${w.r*P+S}" width="${2*S+G}" height="${G}" rx="2" fill="${col}" opacity="${op}" pointer-events="none"/>`:`<rect x="${w.c*P+S}" y="${w.r*P}" width="${G}" height="${2*S+G}" rx="2" fill="${col}" opacity="${op}" pointer-events="none"/>`;
+ bs.walls.forEach((w,k)=>g+=wl(w,k===bs.lastW?"#ffd43b":"#2b0f0a",1));
+ if(bkMode==="wall"&&bkSel){g+=`<rect x="${bkSel.c*P}" y="${bkSel.r*P}" width="${2*S+G}" height="${2*S+G}" rx="6" fill="none" stroke="#1971c2" stroke-width="3" stroke-dasharray="6 4" pointer-events="none"/>`;if(bkSel.o)g+=wl(bkSel,"#1971c2",.8)}
+ bs.order.forEach((id,si)=>{const [r,c]=bs.pos[id];g+=`<circle cx="${c*P+S/2}" cy="${r*P+S/2}" r="${S*.36}" fill="${SEATC[si]}" stroke="${id===me_?"#ffd43b":"#fff"}" stroke-width="${id===me_?4:3}" pointer-events="none"/>`});
+ const main=`<svg viewBox="-10 -10 ${W+20} ${W+20}" class="bsvg">${g}</svg>`;let ctl="";
+ if(mine){const left=bs.wl[me_];ctl=`<div class="row" style="justify-content:center;margin-top:10px"><button class="btn${bkMode==="move"?" ok":" ghost"}" data-bd="BX:move">🚶 Move</button><button class="btn${bkMode==="wall"?" ok":" ghost"}" data-bd="BX:wall" ${left>0?"":"disabled"}>🧱 Wall (${left} left)</button></div>`;
+  if(bkMode==="move")ctl+=`<p class="turn">Tap a yellow square to move</p>`;
+  else if(!bkSel)ctl+=`<p class="turn">Tap a square: the wall goes next to it (on its right or bottom edge)</p>`;
+  else{const okH=bkWallOK(bs,{r:bkSel.r,c:bkSel.c,o:"h"}),okV=bkWallOK(bs,{r:bkSel.r,c:bkSel.c,o:"v"});ctl+=`<div class="row" style="justify-content:center"><button class="btn" data-bd="BW:h" ${okH?"":"disabled"}>━ Horizontal</button><button class="btn" data-bd="BW:v" ${okV?"":"disabled"}>┃ Vertical</button></div>${!okH&&!okV?`<p class="hint">No wall fits here. Pick another square.</p>`:""}`}}
+ return{main,ctl}}
 
 function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:QZ(H.mode)?qShow(z):H.mode==="chain"?chainShow(z):H.mode==="wbomb"?bombShow(z):H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
@@ -2957,7 +3002,7 @@ const isBoard=m=>!!(MODES[m]&&MODES[m].b);
 const SEATC=["#e03131","#2f9e44","#f08c00","#1971c2","#9c36b5","#0b7285"],SEATN=["Red","Green","Yellow","Blue","Purple","Teal"];
 const LADDERS={1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100},SNAKES={16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
 const DIE=["","⚀","⚁","⚂","⚃","⚄","⚅"];
-function seats(){return shuf(H.order.filter(id=>H.players[id])).slice(0,H.mode==="uttt"||H.mode==="hex"?2:["ludo","c4","bship"].includes(H.mode)?4:6)}
+function seats(){return shuf(H.order.filter(id=>H.players[id])).slice(0,H.mode==="uttt"||H.mode==="hex"?2:["ludo","c4","bship","blk"].includes(H.mode)?4:6)}
 function makeBoard(){const order=seats(),bs={order,turn:0,last:null,log:[],done:false,ranks:null};
  if(H.mode==="snakes"||H.mode==="striv"){bs.pos={};order.forEach(id=>bs.pos[id]=0)}
  if(H.mode==="dots"){bs.n=6;bs.lines={};bs.boxes={}}
@@ -3409,7 +3454,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser, Flags, Map Shapes & more</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>Business, Uno, Battleship, Connect Four & more</span></button></div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser, Flags, Map Shapes & more</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>Business, Uno, Blockade, Battleship & more</span></button></div>
   <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?(isGeo(k)||isMp(k)):H.game==="party"?isParty(k):H.game==="board"?isBoard(k):!isGeo(k)&&!isParty(k)&&!isBoard(k)&&!isMp(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
   <label class="l">Number of ${isGeo(H.mode)?"places":isMp(H.mode)?"rounds":H.game==="party"?"rounds":H.game==="board"?"matches":"films"}</label><div class="seg">${(H.game==="board"?[1,2,3]:[5,10,15,20]).map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
