@@ -2012,6 +2012,9 @@ const MODES={
  mlink:{n:"Missing Link",s:"Two films. Name a third film that shares a hero, director or music director with both of them. First valid answer +3.",tm:40},
  clash:{n:"Release Clash",s:"Famous Sankranti and Dussehra box-office clashes. Which film was the bigger hit? +2, fastest +3.",tm:15},
  remorig:{n:"Remake or Original?",s:"A Telugu film title. Is it an original story or a remake of another film? Quick taps! +2, fastest +3.",tm:10},
+ tagline:{n:"Tagline Match",s:"A one-line story of a famous Telugu film. Which film is it? +2, fastest +3.",tm:15},
+ songsit:{n:"Song Situation",s:"“A sad song in the rain after a breakup.” Everyone names a Telugu song that fits, then votes for the best. +2 per vote.",tm:60},
+ budget:{n:"Budget Builder",s:"₹200 crore to cast a hero, heroine, director and music director for a film idea. Then vote for the film you'd watch first. +2 per vote.",tm:90},
  twist:{n:"Interval Twist",s:"The first half of a famous Telugu film's story. What happens next? Pick the real twist. +2, fastest +3.",tm:30},
  yearq:{n:"Year Guess",s:"A film is shown. Guess its release year. Exact +5, 1 year off +4, 2 off +3…",tm:20},
  remake:{n:"Remake Radar",s:"Telugu films and their remakes (Hindi, Tamil, Malayalam, Kannada…). Pick the right one. +2, fastest +3.",tm:20},
@@ -2028,6 +2031,7 @@ const MODES={
  ct:{n:"ColdTrace 🔎",s:"A brand-new cold case every game: random crime, city, year and suspects with motives. Hold secret evidence, test theories, use the forensics lab, watch for breaking news, and crack it before the case goes cold! 2–6 players.",tm:0,b:1},
  blk:{n:"Blockade",s:"Strategy race for 2–4. Move your pawn to the far side, or drop walls to block your rivals' path. Every wall counts!",tm:0,b:1},
  striv:{n:"Snakes & Trivia",s:"Snakes & Ladders with a twist: land on a ladder and answer a film question to climb it. Land on a snake and answer right to escape!",tm:0,b:1},
+ kb:{n:"Hex Kingdoms",s:"Build your kingdom on a hex map, 2–4 players. Each turn a terrain card says where you build 3 houses. Score for castles, water and your biggest town.",tm:0,b:1},
  hex:{n:"Hex",s:"Pure strategy for 2. Take turns placing stones on a hex board. Connect your two sides before your rival connects theirs.",tm:0,b:1},
  uno:{n:"Uno",s:"The classic card game for 2–6. Match the colour or number, use Skip, Reverse, +2 and Wild +4. First to empty their hand wins!",tm:0,b:1},
  bship:{n:"Battleship",s:"Your fleet is hidden on an 8×8 grid. Take turns firing at your rivals. Hit and you go again. Last fleet afloat wins. 2–4 players.",tm:0,b:1},
@@ -2039,6 +2043,7 @@ const MODES={
  spy:{n:"Spyfall: Telugu Places",s:"Everyone knows the place (Charminar, Tirumala queue, Irani café…) except the spy. Write a hint, vote out the spy, and the spy tries to guess the place!",tm:0,p:1},
  chain:{n:"Word Chain: Films",s:"Take turns naming Telugu films. Each must start with the last letter of the previous one. 20 seconds per turn. Run out and you're out!",tm:0,p:1},
  wbomb:{n:"Word Bomb",s:"A letter chunk like “ING” appears. Type an English word containing it, then the bomb passes on. It explodes at a random moment. 2 lives each!",tm:0,p:1},
+ cdl:{n:"Countdown Letters",s:"Nine random letters. Make the longest English word you can before time runs out. 9 letters +6, 8 +5, 7 +4…",tm:40,p:1},
  rules:{n:"Secret Rules",s:"Everyone answers a fun question, but one player must secretly follow a hidden rule (mention a colour, include a number…). Vote out the rule-follower!",tm:0,p:1},
  who:{n:"Who Am I?",s:"One player secretly becomes a famous person. Everyone else has 15 yes/no questions to work out who!",tm:0,p:1},
  price:{n:"Guess the Price",s:"Petrol in 1990, gold, the first Maruti, Chandrayaan… closest guess wins! 45 seconds.",tm:45,p:1},
@@ -2054,6 +2059,7 @@ const MODES={
  bwalk:{n:"Border Walk",s:"Walk from one country to another by land, naming the countries in between. Shortest route +5.",tm:60,mp:1},
  night:{n:"Night Lights",s:"A NASA satellite photo of a country at night. Recognise it from its city lights! +2, fastest +3.",tm:20,mp:1},
  wx:{n:"Weather Guess",s:"What's the temperature right now in Leh, Dubai, Reykjavík or Hyderabad? Live weather data. Closest wins.",tm:25,mp:1},
+ oddcity:{n:"Odd City Out",s:"Four cities. Three share something (same river, same state, all capitals…). Spot the odd one out. +2, fastest +3.",tm:15,mp:1},
  blurlm:{n:"Blurry Landmark",s:"A photo of a famous place starts very blurry and gets sharper every 5 seconds. Guess early: +5 → +1.",tm:35,mp:1},
  currency:{n:"Currency Match",s:"Which currency does a country use, or which country uses a currency? +2, fastest +3.",tm:15,mp:1},
  stdist:{n:"State by Districts",s:"Three district names. Which Indian state are they in? +2, fastest +3.",tm:15,mp:1},
@@ -2372,7 +2378,7 @@ let WSH=null;
 let USH=null;
 let ISH=null;
 // ===== Map quizzes, Distance Duel, Which Came First, Common Link =====
-const QZ=m=>["mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
+const QZ=m=>["oddcity","tagline","songsit","budget","cdl","mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
 const isMp=m=>!!(MODES[m]&&MODES[m].mp);
 const UCM=m=>m==="undercover"||m==="spy"||m==="rules";
 const flagURL=id=>`https://flagcdn.com/w320/${id}.png`;
@@ -2386,7 +2392,7 @@ let WPOOL=[],WSHP=[],ISHP=[],USHP=[];
 const LINK_STOP=["reddy","kumar","prasad","naidu","babu","sharma","krishna","rao","raju","varma","sri","shri","devi"];
 function linkOK(g,name){if(!g)return false;if(check(g,name)==="yes")return true;const n=x=>String(x).toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
  const toks=n(name).split(" ").filter(w=>w.length>=4&&!LINK_STOP.includes(w)),gs=n(g).split(" ");return toks.some(w=>gs.some(x=>x===w||(x.length>=5&&score(x,w)>=.8)))}
-function makeQ(){const m=H.mode;{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
+function makeQ(){const m=H.mode;{const q6=makeQ6();if(q6)return q6}{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
  if(m==="flag"||m==="shape"||m==="stshape"||m==="usshape"){const arr=m==="stshape"?ISH:m==="usshape"?USH:WSH,pool=m==="flag"?WPOOL:m==="shape"?WSHP:m==="usshape"?USHP:ISHP,i=qPick(m,pool),wr=qNear(arr,i,pool,3),opts=shuf([i,...wr]);
   return{show:{kind:"mc",type:m,id:arr[i].id,i,opts:opts.map(j=>arr[j].n)},ans:{k:opts.indexOf(i),why:m==="flag"?"":""}}}
  if(m==="hilo"){for(let t=0;t<50;t++){const a=M[Math.floor(Math.random()*M.length)],b=M[Math.floor(Math.random()*M.length)];if(!a||!b||a.t===b.t||Math.abs(a.y-b.y)<2||Math.abs(a.y-b.y)>15)continue;
@@ -2406,6 +2412,10 @@ function qShow(z){return z.show.type==="conn"?connShow(z):z.show.type==="lzoom"|
 function qAllIn(){const ids=H.order.filter(i=>H.players[i]);return ids.length&&ids.every(i=>H.guesses[i])}
 function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connInput(id,v);
  if(k==="mc"){const x=+v;if(!(x>=0&&x<z.show.opts.length)||H.guesses[id])return;H.guesses[id]={k:x,at:Date.now(),lv:z.lv||1}}
+ else if(k==="sv"){if(z.stage==="vote"){const x=v&&typeof v==="object"?+v.vote:NaN;if(!(x>=0&&x<z.ents.length)||z.ents[x].id===id)return;H.guesses[id]={vote:x}}
+  else if(z.show.type==="budget"){if(!v||typeof v!=="object"||!Array.isArray(v.p)||v.p.length!==4)return;const pp=v.p.map(Number);if(pp.some((x,j)=>!(Number.isInteger(x)&&x>=0&&x<BB[BB_K[j]].length))||bbCost(pp)>BB_CAP)return;H.guesses[id]={p:pp,t:String(v.t||"").trim().slice(0,40)}}
+  else{if(typeof v!=="string"||!v.trim())return;H.guesses[id]={text:v.trim().slice(0,70)}}}
+ else if(k==="cdl"){if(typeof v!=="string"||z.show.wait)return;const w=v.trim().toLowerCase().replace(/[^a-z]/g,"").slice(0,9);if(w.length<3)return;H.guesses[id]={w}}
  else if(k==="mlink"){if(typeof v!=="string"||!v.trim())return;const txt=v.trim().slice(0,60);let best=null,bs=0;M.forEach(x=>{const s=score(txt,x.t);if(s>bs){bs=s;best=x}});const f=bs>=.8?best.t:null;H.guesses[id]={txt,t:f,ok:!!f&&z.valid.includes(f),at:Date.now()}}
  else if(k==="walk"){if(!Array.isArray(v))return;H.guesses[id]={list:v.map(s=>String(s).slice(0,40)).slice(0,12)}}
  else if(k==="temp"){const x=Number(v);if(!isFinite(x)||x<-80||x>70||z.show.wait)return;H.guesses[id]={x}}
@@ -2413,12 +2423,20 @@ function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connI
  else if(k==="list"){if(!Array.isArray(v))return;H.guesses[id]={list:v.map(s=>String(s).slice(0,40)).slice(0,25)}}
  else if(k==="num"){const x=Number(v);if(!isFinite(x)||x<0)return;H.guesses[id]={x}}
  else{if(typeof v!=="string"||!v.trim())return;H.guesses[id]={text:v.trim().slice(0,60),lv:z.lv,at:Date.now()}}
- if(!["text","list","mlink","walk"].includes(k)&&qAllIn())return revealAuto();return publish()}
+ if(!["text","list","mlink","walk","cdl"].includes(k)&&qAllIn())return revealAuto();return publish()}
 function revealQ(){const z=H.puz,ids=H.order.filter(id=>H.players[id]),k=z.show.kind;let res;
  if(k==="mc"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.k===z.ans.k)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.k===z.ans.k,p=ok?((z.show.type==="lzoom"||z.show.type==="blurlm")?Math.max(1,6-(g.lv||1)):z.show.type==="buzz"?(g.at===first?3:1):g.at===first?3:2):(g&&z.show.type==="buzz"?-1:0);return{id,name:H.players[id].name,pts:p,det:!g?"no answer":ok?(z.show.type==="lzoom"?`correct at zoom level ${g.lv||1}`:z.show.type==="blurlm"?`correct at blur level ${g.lv||1}`:g.at===first?"correct · fastest!":"correct"):"picked "+z.show.opts[g.k]}})}
  else if(k==="conn"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.solved.length===4)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],n=g?g.solved.length:0,b=g&&n===4&&g.at===first?3:0;return{id,name:H.players[id].name,pts:n*2+b,det:g?`${n}/4 groups · ${g.mist} mistake${g.mist===1?"":"s"}${b?" · first to finish!":""}`:"no answer"}})}
+ else if(k==="sv"){const vt=z.stage==="vote",ents=z.ents||Object.entries(H.guesses).filter(([id])=>H.players[id]).map(([id,g])=>({id,...g})),cnt={};
+  if(vt)Object.values(H.guesses).forEach(g=>cnt[g.vote]=(cnt[g.vote]||0)+1);const top=Math.max(0,...ents.map((e,j)=>cnt[j]||0));
+  z.ans={voted:vt,ents:ents.map((e,j)=>({name:(H.players[e.id]||{}).name||"?",txt:svText(z.show.type,e),v:cnt[j]||0})).sort((x,y)=>y.v-x.v)};
+  res=ids.map(id=>{const j=ents.findIndex(e=>e.id===id),n=j>=0?(cnt[j]||0):0,fav=vt&&top>0&&n===top,p=j<0?0:!vt?1:n*2+(fav?1:0);
+   return{id,name:H.players[id].name,pts:p,det:j<0?"no entry":`${svText(z.show.type,ents[j])} · ${vt?`${n} vote${n===1?"":"s"}${fav?" · crowd favourite!":""}`:"not enough entries for a vote"}`}})}
+ else if(k==="cdl"){const val=w=>cdUses(w,z.show.L||[])&&(!WB_DICT||WB_DICT.has(w)),best=Math.max(0,...ids.map(id=>{const g=H.guesses[id];return g&&val(g.w)?g.w.length:0}));
+  res=ids.map(id=>{const g=H.guesses[id];if(!g)return{id,name:H.players[id].name,pts:0,det:"no word"};const ok=val(g.w),n=g.w.length;let p=ok?(n>=9?6:Math.max(1,n-3)):0;if(ok&&n===best)p+=1;
+   return{id,name:H.players[id].name,pts:p,det:`${g.w.toUpperCase()} · ${ok?`${n} letters${n===best?" · longest!":""}`:!cdUses(g.w,z.show.L||[])?"uses letters that aren't there":"not in the dictionary"}`}})}
  else if(k==="mlink"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.ok)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],p=g&&g.ok?(g.at===first?3:2):0;return{id,name:H.players[id].name,pts:p,det:!g?"no answer":g.ok?`${g.t} ✓${g.at===first?" · first!":""}`:g.t?`${g.t} doesn't link both`:`“${g.txt}” isn't in the film list`}})}
  else if(k==="walk"){const best=z.ans.path.length;res=ids.map(id=>{const g=H.guesses[id];if(!g||!g.list.length)return{id,name:H.players[id].name,pts:0,det:"no route"};
@@ -2451,6 +2469,10 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  else if(sh.type==="dist"){const c=x=>`<div class="dc"><span>${esc(x.e)}</span><b>${esc(x.n)}</b><small>${esc(x.loc)}</small></div>`;body=`<div class="dq">${c(sh.a)}<div class="dx">↔<small>? km</small></div>${c(sh.b)}</div><p class="hint">How far apart are they, in a straight line? Closest guess wins.</p>`}
  else if(sh.type==="link")body=`<p class="hint">What links these films? It's a <b>director</b>, a <b>hero</b> or a <b>music director</b>. A new film appears every few seconds, and fewer films means more points (+5, +4, +3, +2).</p><ol class="lk4">${[0,1,2,3].map(k=>{const f=(sh.films||[])[k];return `<li class="${f?"on":""}">${f?`<b>${esc(f.t)}</b> <small>${f.y}</small>`:"🔒 coming up…"}</li>`}).join("")}</ol>`;
  const BIG=(s,sz)=>`<div class="big" style="font-size:${sz||"clamp(22px,6vw,30px)"};margin:8px 0">${s}</div>`,FL=sh.id?`<div class="flagq sm"><img src="${flagURL(sh.id)}" alt="" onerror="this.remove()"></div>`:"";
+ if(sh.type==="oddcity")body=BIG("🏙️ Which city is the odd one out?","clamp(21px,5.8vw,28px)")+`<div class="spyl" style="justify-content:center">${sh.opts.map(x=>`<span style="font-size:17px">📍 ${esc(x)}</span>`).join("")}</div><p class="hint">${a?"":"Three of these share something. Spot the one that doesn't."}</p>`;
+ if(sh.type==="tagline")body=BIG("🎬 Which film is this?","clamp(21px,5.8vw,28px)")+`<p class="setup">“${esc(sh.line)}”</p>`;
+ if(sh.type==="songsit"||sh.type==="budget")body=BIG(sh.type==="songsit"?"🎵 "+esc(sh.q):"💰 ₹200 crore film: "+esc(sh.q),"clamp(21px,5.8vw,28px)")+(sh.stage==="vote"&&!a?`<ol style="text-align:left;margin:10px auto;max-width:560px;padding-left:24px;line-height:1.7">${sh.ents.map(e=>`<li>${esc(e)}</li>`).join("")}</ol><p class="hint">🗳️ Vote for your favourite. You can't vote for your own.</p>`:a?"":`<p class="hint">${sh.type==="songsit"?"Name a Telugu song (and its film) that fits this moment.":"Cast a hero, heroine, director and music director without going over budget. Fun fees, not real ones!"} Then everyone votes: +2 per vote, +1 for the crowd favourite.</p>`);
+ if(sh.type==="cdl")body=sh.wait?`<div class="buzzw">🔤<b>Shuffling the letters…</b></div>`:BIG("🔤 Make the longest word","clamp(21px,5.8vw,28px)")+`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0">${sh.L.map(c=>`<span style="width:38px;height:46px;display:grid;place-items:center;background:#1c3faa;color:#fff;font:800 24px system-ui,sans-serif;border-radius:8px;box-shadow:0 3px 0 #0b2470">${c}</span>`).join("")}</div><p class="hint">${a?"":"English words, each letter used once. 9 letters +6, 8 +5, 7 +4, 6 +3, 5 +2, shorter +1, and +1 for the longest."}${sh.chk?"":" (The dictionary didn't load, so any word made from these letters counts.)"}</p>`;
  if(sh.type==="mlink")body=BIG("🔗 Find the missing link","clamp(22px,6vw,28px)")+`<div class="dq"><div class="dc"><span>🎬</span><b>${esc(sh.a.t)}</b><small>${sh.a.y||""}</small></div><div class="dx">?</div><div class="dc"><span>🎬</span><b>${esc(sh.b.t)}</b><small>${sh.b.y||""}</small></div></div><p class="hint">Name ONE film that shares a hero, director or music director with <b>both</b>. First valid answer +3, others +2.</p>`;
  if(sh.type==="clash")body=BIG(`⚔️ ${esc(sh.occ)} box-office clash`,"clamp(21px,5.8vw,28px)")+`<p class="hint">These released together. Which one was the bigger hit?</p>`;
  if(sh.type==="remorig")body=BIG("🎬 "+esc(sh.t),"clamp(24px,7vw,34px)")+`<p class="hint">Original Telugu story, or a remake of another film?</p>`;
@@ -2473,6 +2495,8 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  if(sh.type==="lzoom"||sh.type==="river")body=`<div id="qmh"></div><p class="hint">${sh.type==="lzoom"?(a?"":`Which famous place is this? It zooms out every 6 seconds. Answer early for more points (+5 → +1). Zoom ${sh.lv||1}/5`):"Which river is drawn in blue?"}</p>`;
  if(a){if(sh.kind==="mc")body+=`<div class="ans">✅ ${esc(sh.opts[a.k])}${a.why?`<small>${esc(a.why)}</small>`:""}</div>`;
   else if(sh.kind==="year")body+=`<div class="ans">📅 ${a.a}</div>`;
+  else if(sh.kind==="sv")body+=a.ents&&a.ents.length?`<div class="ans" style="text-align:left;font-size:17px">${a.ents.map((e,k)=>`<div style="margin:5px 0">${k===0&&e.v>0?"🏆":"•"} <b>${esc(e.name)}</b>: ${esc(e.txt)}${a.voted?` <span style="opacity:.7">· ${e.v} vote${e.v===1?"":"s"}</span>`:""}</div>`).join("")}</div>`:`<div class="ans">No entries this round</div>`;
+  else if(sh.kind==="cdl")body+=`<div class="ans">🔤 ${a.n?esc(a.best.map(w=>w.toUpperCase()).join(", ")):"—"}<small>${a.n?`Longest possible: ${a.n} letters`:"Couldn't check the dictionary"}</small></div>`;
   else if(sh.kind==="mlink")body+=`<div class="ans">🔗 ${a.ex.length?esc(a.ex.slice(0,3).join(", ")):"…"}<small>${esc(a.eg)}${a.ex.length>3?` · and ${a.ex.length-3} more`:""}</small></div>`;
   else if(sh.kind==="walk")body+=`<div class="ans">🚶 ${esc(a.path.join(" → "))}<small>One of the shortest land routes</small></div>`;
   else if(sh.kind==="temp")body+=`<div class="ans">🌡️ ${a.a==null?"—":a.a+"°C"}<small>${esc(a.cond||"")} in ${esc(sh.city||"")} right now</small></div>`;
@@ -2483,15 +2507,32 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
   body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">${r.pts<0?r.pts:"+"+r.pts}</span></li>`).join("")}</ol>`}
  else body+=`${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
  app.onclick=null;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"First +3":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"fastest +3":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2, fastest +3":"Up to 5"}</span></div>${body}</section>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="sv"?(sh.stage==="vote"?"Voting":"+2 per vote"):sh.kind==="cdl"?"Longest word":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"First +3":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"fastest +3":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2, fastest +3":"Up to 5"}</span></div>${body}</section>`;
  if(sh.type==="lzoom")qMapMount($('qmh'),"lz"+v.round+":"+(a?"r":sh.lv),(map,ly)=>{const T=TILES.Satellite;L.tileLayer(T.u,T.o).addTo(ly);map.setView([sh.lat,sh.lng],a?12:LZ[(sh.lv||1)-1],{animate:false});qMapLock(!a);if(a)L.marker([sh.lat,sh.lng],{icon:pinIcon("⭐")}).addTo(ly).bindTooltip(sh.opts[a.k],{permanent:true,direction:"top",offset:[0,-24],className:"tt"})});
  if(sh.type==="night")qMapMount($('qmh'),"nl"+v.round+":"+(a?"r":"c"),(map,ly)=>{L.tileLayer(NIGHT_T,{maxNativeZoom:8,maxZoom:10,attribution:"NASA Earth Observatory / GIBS"}).addTo(ly);map.setView([sh.lat,sh.lng],sh.zm,{animate:false});qMapLock(!a)});
  if(sh.type==="river")qMapMount($('qmh'),"rv"+v.round+":"+(a?"r":"c"),(map,ly)=>{const r=RIVERS[sh.ri],T=TILES.Terrain;L.tileLayer(T.u,T.o).addTo(ly);qMapLock(false);const pl=L.polyline(r.s,{color:"#1c7ed6",weight:5,opacity:.95}).addTo(ly);map.fitBounds(pl.getBounds(),{padding:[24,24],animate:false});if(a)pl.bindTooltip(r.n,{permanent:true,direction:"center",className:"tt"})});
  tickT();hostPanel()}
 let qSel=-1,qKey="",qText="",qSent="";
 let qLst=[];
-function qInput(v,box){const sh=v.show||{},key=v.mode+v.round;if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[]}
+let svMine=null,bbSel=[-1,-1,-1,-1],bbT="",bbKey="";
+function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[]}
  if(sh.kind==="conn")return connBox(v,box);
+ if(sh.kind==="sv"){if(sh.stage==="vote"){const mineT=svMine&&svMine.r===v.round?svMine.txt:null;
+   box.innerHTML=`<h2>${qSel>=0?"Vote locked in ✓":"Vote for the best one"}</h2><div class="qopts" style="grid-template-columns:1fr">${sh.ents.map((o,k)=>{const own=o===mineT;return `<button class="qo${qSel===k?" on":""}" data-q="${k}" ${qSel>=0||own?"disabled":""}>${esc(o)}${own?" (yours)":""}</button>`}).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
+   box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(qSel>=0)return;qSel=+b.dataset.q;sendAuto({vote:qSel});qInput(V,box)});return}
+  if(sh.type==="songsit"){const el0=box.querySelector('#svIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="svIn";
+   box.innerHTML=`<h2>Your song</h2><div class="row"><input type="text" id="svIn" maxlength="70" placeholder="Song name (film)"><button class="btn ok" id="qGo">${qSent?"Change":"Send"}</button></div><p class="mine">${qSent?`Sent: “${esc(qSent)}” ✓ You can change it until everyone's in.`:"Song name plus the film, so others know it."}</p>`;
+   const el=box.querySelector('#svIn');el.value=cur;if(fo)el.focus();const go=()=>{const x=el.value.trim().slice(0,70);if(!x)return;qSent=x;svMine={r:v.round,txt:x};sendAuto(x);el.value="";qInput(V,box)};box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
+  if(bbKey!==v.mode+v.round){bbKey=v.mode+v.round;bbSel=[-1,-1,-1,-1];bbT=""}
+  const cost=bbSel.reduce((s,x,j)=>s+(x>=0?BB[BB_K[j]][x][1]:0),0),full=bbSel.every(x=>x>=0),over=cost>BB_CAP,tf=document.activeElement&&document.activeElement.id==="bbT";
+  box.innerHTML=`<h2>Build your film</h2>${BB_K.map((k,j)=>`<label class="l">${BB_L[k]}</label><select data-bb="${j}" style="width:100%;padding:10px;font-size:16px;border-radius:10px"><option value="-1">Pick…</option>${BB[k].map((x,n)=>`<option value="${n}" ${bbSel[j]===n?"selected":""}>${esc(x[0])} · ₹${x[1]} cr</option>`).join("")}</select>`).join("")}<label class="l">Film title (optional)</label><input type="text" id="bbT" maxlength="40" placeholder="Name your film" style="width:100%;box-sizing:border-box"><p class="mine" style="font-weight:800;${over?"color:#e03131":""}">Spent ₹${cost} of ₹${BB_CAP} crore${over?" · over budget!":full?" ✓":""}</p><button class="btn ok" id="qGo" ${!full||over?"disabled":""} style="width:100%">${qSent?"Update my film":"Lock in my film"}</button>${qSent?`<p class="mine">Locked in ✓ You can change it until everyone's in.</p>`:""}`;
+  const ti=box.querySelector('#bbT');ti.value=bbT;ti.oninput=()=>{bbT=ti.value};if(tf)ti.focus();
+  box.querySelectorAll('[data-bb]').forEach(s=>s.onchange=()=>{bbSel[+s.dataset.bb]=+s.value;qInput(V,box)});
+  box.querySelector('#qGo').onclick=()=>{if(!bbSel.every(x=>x>=0)||bbCost(bbSel)>BB_CAP)return;const e={p:bbSel.slice(),t:bbT.trim().slice(0,40)};qSent="1";svMine={r:v.round,txt:svText("budget",e)};sendAuto(e);qInput(V,box)};return}
+ if(sh.kind==="cdl"){if(sh.wait){box.innerHTML=`<h2>Shuffling the letters…</h2>`;return}const el0=box.querySelector('#cdIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="cdIn";
+  box.innerHTML=`<h2>Your longest word</h2><div class="row"><input type="text" id="cdIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a word"><button class="btn ok" id="qGo">${qSent?"Change":"Send"}</button></div><p class="mine" id="cdMsg">${qSent?`Your word: ${esc(qSent.toUpperCase())} (${qSent.length} letters) ✓ Found a longer one? Send it.`:"Each letter once at most. 3 letters or more."}</p>`;
+  const el=box.querySelector('#cdIn'),msg=box.querySelector('#cdMsg');el.value=cur;if(fo)el.focus();const go=()=>{const w=el.value.trim().toLowerCase().replace(/[^a-z]/g,"");if(w.length<3){msg.textContent="At least 3 letters.";return}if(!cdUses(w,sh.L)){msg.textContent="That uses letters you don't have.";return}qSent=w;sendAuto(w);el.value="";qInput(V,box)};
+  box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
  if(sh.kind==="mlink"){const el0=box.querySelector('#mlIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="mlIn";
   box.innerHTML=`<h2>The missing film</h2><div class="row"><input type="text" id="mlIn" maxlength="60" placeholder="A Telugu film title"><button class="btn ok" id="qGo">${qSent?"Change":"Send"}</button></div><p class="mine">${qSent?`Your answer: “${esc(qSent)}” ✓`:"Spelling doesn't need to be perfect."}</p>`;
   const el=box.querySelector('#mlIn');el.value=cur;if(fo)el.focus();const go=()=>{const x=el.value.trim();if(!x)return;qSent=x;sendAuto(x);el.value="";qInput(V,box)};box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
@@ -2645,7 +2686,7 @@ function connBox(v,box){const sh=v.show||{},key=v.round+":"+v.mode;if(key!==cxKe
  box.querySelector('#cxGo').onclick=()=>{if(cxSel.length!==4)return;sendAuto({pick:cxSel.slice()})}}
 
 // ===== Connect Four, Ultimate Tic-Tac-Toe, Battleship, Uno =====
-const B2=m=>["c4","uttt","bship","uno","hex","blk","ct"].includes(m);
+const B2=m=>["c4","uttt","bship","uno","hex","blk","ct","kb"].includes(m);
 let bsSecCache={},bsTgt=null,unoWild=null;
 function bsPub(bs){if(!bs||!(bs.sec||bs.deck))return bs;const o={...bs};delete o.sec;delete o.deck;return o}
 function bsSendSecrets(){const bs=H.bs;if(!bs||!bs.sec)return;for(const id in bs.sec){const s=JSON.stringify(bs.sec[id]);if(bsSecCache[id]===s)continue;bsSecCache[id]=s;const m={round:H.round,b:bs.sec[id]};pub("/x/"+id,m,true);if(id===me.id)secret=m}}
@@ -2656,6 +2697,7 @@ function makeBoard2(bs){const n=bs.order.length;bsSecCache={};
  if(H.mode==="hex"){bs.hx=Array(HXN*HXN).fill(-1);bs.lastC=-1}
  if(H.mode==="blk")bkInit(bs);
  if(H.mode==="ct")ctInit(bs);
+ if(H.mode==="kb")kbInit(bs);
  if(H.mode==="bship"){bs.N=8;bs.shots={};bs.sunk={};bs.out={};bs.outs=[];bs.sec={};bs.left={};
   bs.order.forEach(id=>{bs.shots[id]={};bs.sunk[id]=[];const ships=bsPlace(8,[4,3,3,2,2]);bs.sec[id]={ships};bs.left[id]=ships.length})}
  if(H.mode==="uno"){const C="rgby",d=[];for(const c of C){d.push(c+"0");for(let k=1;k<=9;k++)d.push(c+k,c+k);for(const s of"SRD")d.push(c+s,c+s)}for(let k=0;k<4;k++)d.push("W","W4");
@@ -2670,6 +2712,7 @@ function bsPlace(N,lens){for(let t=0;t<200;t++){const occ=new Set(),ships=[];let
 function board2Input(bs,id,v){const si=bs.turn,nm=nameOf(id);
  if(H.mode==="blk")return bkInput(bs,id,v);
  if(H.mode==="ct")return ctInput(bs,id,v);
+ if(H.mode==="kb")return kbInput(bs,id,v);
  if(H.mode==="hex"){const i=+v.cell;if(!(i>=0&&i<HXN*HXN)||bs.hx[i]>=0)return;bs.hx[i]=si;bs.lastC=i;if(hexWin(bs,si)){bLog(bs,`🏆 ${nm} connected their two sides!`);bs.ranks=[id,...bs.order.filter(o=>o!==id)];return finishBoard()}bLog(bs,`${nm} placed a stone`);b2Next(bs);return publish()}
  if(H.mode==="c4"){const col=+v.col;if(!(col>=0&&col<bs.W))return;let r=-1;for(let k=bs.Hh-1;k>=0;k--)if(bs.g[k*bs.W+col]<0){r=k;break}if(r<0)return;
   const i=r*bs.W+col;bs.g[i]=si;bs.lastC=i;bs.last={id};
@@ -2710,7 +2753,7 @@ function unoCard(c,attrs,big,cls){const col=UNOC[c[0]==="W"?"W":c[0]],v=c==="W"?
  return `<div class="uc${big?" big":""} ${cls||""}" style="background:${col}" ${attrs||""}><span>${v}</span></div>`}
 function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if(!bs){app.innerHTML="";hostPanel();return}
  const nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cur=bs.order[bs.turn],mine=cur===me.id&&!bs.done&&v.phase==="clue",msi=bs.order.indexOf(me.id),my=secret&&secret.round===v.round?secret.b:null;
- const extra=(id,i)=>v.mode==="ct"?(bs.out[id]?" · off the case":` · ${bs.cnt[id]} cards`):v.mode==="blk"?` · 🧱${bs.wl[id]}`:v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
+ const extra=(id,i)=>v.mode==="ct"?(bs.out[id]?" · off the case":` · ${bs.cnt[id]} cards`):v.mode==="kb"?` · 🏠${bs.left[id]}`:v.mode==="blk"?` · 🧱${bs.wl[id]}`:v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
  const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${extra(id,i)}</span>`).join("")}</div>`;
  let main="",ctl="";
  if(v.mode==="c4"){const W=bs.W,Hh=bs.Hh,S=60;let g=`<rect width="${W*S}" height="${Hh*S}" rx="14" fill="#1c3faa"/>`;
@@ -2728,6 +2771,7 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
   ctl+=`<p class="hint" style="font-size:13px">Where you play inside a small board decides which board your opponent must play in next. Win 3 small boards in a row to win.</p>`}
  if(v.mode==="ct"){const R=ctRender(v,bs,mine,nm);main=R.main;ctl=R.ctl}
  if(v.mode==="blk"){if(!mine){bkMode="move";bkSel=null}const R=bkRender(v,bs,mine,nm);main=R.main;ctl=R.ctl+`<p class="hint" style="font-size:13px">Race your pawn to the edge marked in your colour. Each turn: move one square, or place a wall to block others. Walls can never fully trap anyone.</p>`}
+ if(v.mode==="kb"){const R=kbRender(v,bs,mine,nm);main=R.main;ctl=R.ctl}
  if(v.mode==="hex"){main=hexSVG(bs,mine);ctl=(mine?`<p class="turn">Your turn: place a stone</p>`:msi>1?`<p class="hint">2-player game. You're watching!</p>`:"")+`<p class="hint" style="font-size:13px"><b style="color:${SEATC[0]}">${esc(nm(bs.order[0]))}</b> connects top ↔ bottom · <b style="color:${SEATC[1]}">${esc(nm(bs.order[1]||""))}</b> connects left ↔ right. First unbroken chain wins!</p>`}
  if(v.mode==="bship"){const N=bs.N,grid=(tid,mineG)=>{let h=`<div class="bsg" style="grid-template-columns:repeat(${N},1fr)">`;const shots=bs.shots[tid]||{},sunk=(bs.sunk[tid]||[]).flat(),myShips=mineG&&my?my.ships.flat():[];
    for(let c=0;c<N*N;c++){const s=shots[c],sk=sunk.includes(c),own=myShips.includes(c),can=!mineG&&mine&&!s&&!bs.out[tid];h+=`<span class="${s==="h"?"hit":s==="m"?"miss":""}${sk?" sunk":""}${own?" ship":""}${can?" can":""}" ${can?`data-bd="F:${tid}:${c}"`:""}>${s==="h"?(sk?"☠":"✸"):s==="m"?"•":""}</span>`}return h+`</div>`};
@@ -3018,6 +3062,165 @@ function makeQ5(){const m=H.mode,rnd=a=>a[Math.floor(Math.random()*a.length)];
  if(m==="wx"){const z={show:{kind:"temp",type:"wx",wait:1},ans:{a:null}};wxLoad(z);return z}}
 function ensureGdet(){if(P.some(p=>p.r==="gdet"))return;GDET.forEach(([c,lat,lng,d,f,l,w])=>P.push({n:"🕵️ Mystery city",real:c,lat,lng,r:"gdet",e:"🕵️",w:`🍽️ Famous dish: ${d} · 🎉 Festival: ${f} · 🏛️ Landmark: ${l}`,loc:`${c}, ${w}`}))}
 
+// ===== Odd City Out, Tagline Match, Song Situation, Budget Builder, Countdown Letters =====
+// [what the other three share, members, cities that clearly don't share it]
+const OCITY=[
+["on the Godavari river",["Nashik","Rajahmundry","Bhadrachalam","Nanded","Basar"],["Vijayawada","Hyderabad","Kurnool","Warangal"]],
+["on the Krishna river",["Vijayawada","Sangli","Amaravati","Srisailam"],["Rajahmundry","Nashik","Nellore","Tirupati"]],
+["on the Ganga",["Varanasi","Patna","Kanpur","Haridwar","Rishikesh","Bhagalpur"],["Lucknow","Agra","Delhi","Jaipur"]],
+["on the Yamuna",["Delhi","Agra","Mathura","Vrindavan"],["Varanasi","Lucknow","Jaipur","Patna"]],
+["on the Narmada",["Jabalpur","Omkareshwar","Bharuch","Maheshwar"],["Indore","Bhopal","Ujjain","Vadodara"]],
+["national capitals",["Canberra","Ottawa","Brasília","Wellington","Bern","Ankara","Abuja"],["Sydney","Toronto","Rio de Janeiro","Auckland","Zurich","Istanbul","Lagos"]],
+["state capitals in India",["Bhopal","Gandhinagar","Dispur","Raipur","Shimla","Jaipur","Bengaluru"],["Indore","Ahmedabad","Guwahati","Nagpur","Mysuru","Visakhapatnam","Coimbatore"]],
+["on the coast",["Visakhapatnam","Kochi","Mangaluru","Chennai","Puri","Kakinada","Panaji"],["Hyderabad","Bengaluru","Pune","Delhi","Nagpur","Bhopal"]],
+["capitals of landlocked countries",["Kathmandu","Thimphu","Kabul","Ulaanbaatar","Vienna","Prague","Budapest"],["Dhaka","Colombo","Lisbon","Rome","Lima"]],
+["in Japan",["Osaka","Kyoto","Sapporo","Nagoya","Fukuoka"],["Busan","Seoul","Taipei","Shanghai"]],
+["in Australia",["Perth","Adelaide","Brisbane","Hobart","Darwin"],["Auckland","Wellington","Christchurch"]],
+["in Telangana",["Warangal","Karimnagar","Nizamabad","Khammam","Siddipet","Adilabad"],["Kurnool","Guntur","Nellore","Anantapur","Kadapa"]],
+["in Andhra Pradesh",["Kurnool","Guntur","Nellore","Anantapur","Kadapa","Ongole","Eluru"],["Warangal","Karimnagar","Nizamabad","Khammam"]],
+["in Karnataka",["Mysuru","Hubballi","Belagavi","Mangaluru","Davanagere","Udupi"],["Kolhapur","Madurai","Hosur","Kasaragod"]],
+["in Tamil Nadu",["Madurai","Salem","Coimbatore","Hosur","Tiruchirappalli","Vellore"],["Tirupati","Mysuru","Palakkad","Puducherry"]],
+["in Kerala",["Kochi","Thiruvananthapuram","Kozhikode","Thrissur","Alappuzha","Kannur"],["Mangaluru","Coimbatore","Kanyakumari","Mahe"]],
+["in Maharashtra",["Nagpur","Kolhapur","Nashik","Solapur","Pune","Aurangabad"],["Belagavi","Indore","Surat","Panaji"]],
+["in Gujarat",["Surat","Vadodara","Rajkot","Bhuj","Dwarka"],["Udaipur","Indore","Daman","Mount Abu"]],
+["Summer Olympics host cities",["Tokyo","Beijing","Sydney","Athens","Barcelona","Seoul","Atlanta","London"],["Istanbul","Mumbai","Cape Town","Dubai","Singapore","Toronto"]],
+["on the Danube",["Vienna","Budapest","Bratislava","Belgrade"],["Prague","Warsaw","Berlin","Zagreb"]],
+["on the Nile",["Cairo","Khartoum","Luxor","Aswan","Juba"],["Nairobi","Addis Ababa","Tripoli","Dar es Salaam"]],
+["on the Thames",["London","Oxford","Reading","Windsor"],["Cambridge","Manchester","Bristol","Liverpool"]],
+["on the Rhine",["Cologne","Basel","Düsseldorf","Bonn","Strasbourg"],["Munich","Berlin","Hamburg","Frankfurt"]],
+["on the Yangtze",["Shanghai","Wuhan","Chongqing","Nanjing"],["Beijing","Guangzhou","Xi'an","Harbin"]],
+["Himalayan hill stations",["Shimla","Manali","Darjeeling","Gangtok","Mussoorie","Nainital"],["Ooty","Munnar","Kodaikanal","Mahabaleshwar","Araku"]],
+["Jyotirlinga temple towns",["Somnath","Ujjain","Srisailam","Kedarnath","Rameswaram","Trimbakeshwar"],["Tirupati","Shirdi","Puri","Madurai","Guruvayur"]],
+["Kumbh Mela host cities",["Prayagraj","Haridwar","Ujjain","Nashik"],["Varanasi","Mathura","Pushkar","Rishikesh"]],
+["in Canada",["Vancouver","Toronto","Montreal","Calgary","Ottawa"],["Seattle","Chicago","Boston","Detroit"]],
+["in the USA",["Seattle","Chicago","Boston","Houston","Denver"],["Vancouver","Toronto","Monterrey","Havana"]],
+["in the Southern Hemisphere",["Sydney","Buenos Aires","Johannesburg","Lima","Jakarta","Auckland","Rio de Janeiro"],["Singapore","Bogotá","Kuala Lumpur","Colombo","Lagos","Bangkok"]]];
+// [film, one-line pitch] (written for this game, not the official poster taglines)
+const TAG=[
+["Eega","A murdered young man is reborn as a housefly and takes revenge on his killer."],
+["Magadheera","A bike stuntman discovers he was a royal warrior who died for his princess 400 years ago."],
+["Baahubali: The Beginning","A young man climbs a giant waterfall and learns he is the heir to a kingdom."],
+["Baahubali 2: The Conclusion","The loyal general finally reveals why he killed the prince he raised."],
+["RRR","In the 1920s, a tribal hero and a revolutionary working in the British police become best friends."],
+["Pushpa: The Rise","A daily-wage coolie rises to the top of the red sandalwood smuggling syndicate."],
+["Arjun Reddy","A brilliant but short-tempered surgeon spirals out of control after losing his love."],
+["Jersey","A failed cricketer returns to the game in his mid-30s to buy his son a jersey."],
+["Mahanati","The life story of the legendary actress Savitri."],
+["Rangasthalam","A partially deaf villager takes on a president who has ruled the village for 30 years."],
+["Athadu","A hitman framed for a politician's murder hides in a village family as their long-lost son."],
+["Pokiri","A rowdy working for the Hyderabad mafia is secretly an undercover police officer."],
+["Okkadu","A kabaddi player rescues a girl from a factionist and hides her in his own house."],
+["Bommarillu","A son smothered by his father's decisions falls for a free-spirited girl."],
+["Happy Days","Eight friends and their four years in an engineering college."],
+["Fidaa","An NRI doctor falls for a fiery girl from a village in Telangana."],
+["Pelli Choopulu","A lazy aspiring chef and a driven young woman start a food-truck business together."],
+["Ala Vaikunthapurramuloo","Swapped at birth, a rich family's real son grows up in a middle-class home."],
+["Srimanthudu","A billionaire's son adopts his family's ancestral village."],
+["Bharat Ane Nenu","A young man studying abroad comes home and becomes Chief Minister."],
+["Sita Ramam","A lonely soldier receives love letters from a woman who calls herself his wife."],
+["Karthikeya 2","A doctor sets out on a quest for Lord Krishna's lost anklet."],
+["Hanu-Man","A small-time thief in the village of Anjanadri gains superpowers from a mysterious gem."],
+["Kalki 2898 AD","In a dystopian future, a bounty hunter must protect a woman carrying a divine child."],
+["Jathi Ratnalu","Three clueless small-town friends get framed for an attempt on a minister's life."],
+["Agent Sai Srinivasa Athreya","A small-time detective in Nellore uncovers a racket involving unclaimed dead bodies."],
+["Manam","Three generations of one family are reborn and find each other again."],
+["Ye Maaya Chesave","An aspiring filmmaker falls for the Malayali Christian girl whose family owns the house he lives in."],
+["Dookudu","A cop builds a fake political world around his father, who has just woken from a coma."],
+["Vikramarkudu","A petty thief takes the place of his lookalike, a fearless police officer."],
+["Attarintiki Daredi","A rich grandson works as a driver in his aunt's house to bring her back to the family."],
+["Nannaku Prematho","A son goes after the business rival who ruined his dying father."],
+["Geetha Govindam","A lecturer is wrongly accused of harassing a girl on a bus, and then has to win her over."],
+["Sye","A rugby match between college gangs decides who keeps the campus land."],
+["Mayabazar","Ghatotkacha disguises himself as the bride to help Abhimanyu marry Sasirekha."],
+["Swathi Muthyam","A simple-minded, innocent man marries a young widow and stands by her."],
+["Lucky Baskhar","A struggling bank cashier in 1990s Bombay gets rich through a risky scam."],
+["Balagam","A family must reunite so that a crow will eat the offering for their late grandfather."],
+["C/o Kancharapalem","Four love stories of four different ages in one Vizag neighbourhood."],
+["Ee Nagaraniki Emaindi","Four old friends reunite and head to Goa to make a short film."],
+["Mathu Vadalara","A delivery boy steals from a customer and gets trapped in a murder case."],
+["Ghazi","An Indian submarine crew hunts a Pakistani submarine during the 1971 war."],
+["Uppena","A fisherman's son falls for the daughter of a casteist village bigwig."],
+["Temper","A corrupt cop turns honest after a young woman is assaulted and killed."],
+["Hi Nanna","A single father finally tells his sick daughter the story of her mother."],
+["Shiva","A college student takes on the gangster who controls the campus and the city."],
+["Gamyam","A rich young doctor rides across the state on a bike, searching for the girl he loves."],
+["Gabbar Singh","A quirky cop who names himself after a Sholay villain cleans up his town."]];
+const SONGSIT=["A sad song after a breakup, sung in the rain","The hero's mass intro song","A wedding song everyone dances to","A song for a long road trip with friends","A song for your mother","A college fest dance number","A love-at-first-sight song","A friendship song","A song for a temple festival or jatara","A song for Sankranti in the village","A lullaby","A song to pump you up before a big exam or match","A song about your hometown","A father–daughter song","A duet in a foreign location","A teasing song between the hero and heroine","A rain song","A Sangeet night song","A heartbreak song you've actually cried to","A patriotic song","A song for a Goa trip","A brother–sister song","A song that screams 90s nostalgia","A song with a whistle-worthy beat","A song to play at 2 AM","A song to propose with","A song for a cricket victory celebration","A song everyone knows the hook step to","A song for a long drive in the rain","A song to dance to at a baraat"];
+// Fun fees in ₹ crore, made up for the game
+const BB={hero:[["Prabhas",90],["Allu Arjun",85],["Mahesh Babu",80],["Jr NTR",80],["Ram Charan",75],["Pawan Kalyan",70],["Chiranjeevi",60],["Balakrishna",50],["Vijay Deverakonda",35],["Nani",30],["Ravi Teja",30],["Nagarjuna",30],["Venkatesh",30],["Siddhu Jonnalagadda",15],["Naveen Polishetty",12],["Adivi Sesh",10],["Nikhil",10],["Teja Sajja",8]],
+ heroine:[["Nayanthara",12],["Rashmika Mandanna",12],["Samantha",10],["Pooja Hegde",10],["Anushka Shetty",9],["Sreeleela",8],["Sai Pallavi",8],["Keerthy Suresh",8],["Mrunal Thakur",7],["Kajal Aggarwal",6],["Tamannaah",6],["Meenakshi Chaudhary",4],["Krithi Shetty",4]],
+ dir:[["S. S. Rajamouli",80],["Sukumar",50],["Prashanth Neel",50],["Sandeep Reddy Vanga",45],["Trivikram",40],["Nag Ashwin",35],["Koratala Siva",30],["Boyapati Srinu",25],["Harish Shankar",20],["Anil Ravipudi",20],["Puri Jagannadh",15],["Prasanth Varma",15],["Shekar Kammula",12],["Gopichand Malineni",12],["Venky Atluri",10]],
+ md:[["A. R. Rahman",15],["Anirudh",15],["M. M. Keeravani",12],["Devi Sri Prasad",10],["Thaman S",10],["Ilaiyaraaja",8],["Mickey J. Meyer",4],["Gopi Sundar",4],["Bheems Ceciroleo",3],["Hesham Abdul Wahab",3]]};
+const BB_K=["hero","heroine","dir","md"],BB_L={hero:"🦸 Hero",heroine:"💃 Heroine",dir:"🎬 Director",md:"🎵 Music"},BB_CAP=200;
+const BB_TH=["A Sankranti family entertainer","A pan-India action epic","A small, sweet love story","A horror comedy","A sports drama","A village revenge drama","A sci-fi adventure","A college romance","A period war epic","A spy thriller","A mythological fantasy","A heist film"];
+function bbCost(p){return p.reduce((s,x,j)=>s+((BB[BB_K[j]][x]||[0,0])[1]),0)}
+function svText(type,e){if(type==="budget")return `“${e.t||"Untitled"}” · ${e.p.map((x,j)=>BB[BB_K[j]][x][0]).join(" · ")}`;return e.text||""}
+function svToVote(){const z=H&&H.puz;if(!z||!QZ(H.mode)||!z.show||z.show.kind!=="sv"||z.stage==="vote"||H.phase!=="clue")return false;
+ const ents=shuf(Object.entries(H.guesses).filter(([id])=>H.players[id]).map(([id,g])=>({id,...g})));if(ents.length<2)return false;
+ z.stage="vote";z.ents=ents;z.show={...z.show,stage:"vote",ents:ents.map(e=>svText(z.show.type,e))};H.guesses={};H.endAt=Date.now()+30000;publish();return true}
+// Countdown Letters
+const CD_V="AAAAAEEEEEEEIIIIIOOOOOUU",CD_C="BBCCCDDDDFFGGGHHJKLLLLLMMMMNNNNNNPPPQRRRRRRSSSSSSTTTTTTVVWWXYYZ";
+let CD_POOL=null;
+function cdUses(w,L){const c={};L.forEach(x=>{x=x.toLowerCase();c[x]=(c[x]||0)+1});for(const ch of w){if(!c[ch])return false;c[ch]--}return true}
+function cdLoad(z){wbLoad();const t0=Date.now(),pick=s=>s[Math.floor(Math.random()*s.length)];
+ const go=()=>{if(H.puz!==z||H.phase!=="clue")return;
+  if(!WB_DICT&&Date.now()-t0<6000)return setTimeout(go,300);
+  let L=[];
+  if(WB_DICT){if(!CD_POOL)CD_POOL=[...WB_DICT].filter(w=>w.length>=7&&w.length<=9&&/^[a-z]+$/.test(w));const base=pick(CD_POOL).toUpperCase();L=[...base];
+   while(L.length<9){const nv=L.filter(c=>"AEIOU".includes(c)).length;L.push(nv<3?pick(CD_V):nv>=5?pick(CD_C):Math.random()<.4?pick(CD_V):pick(CD_C))}}
+  else{for(let k=0;k<4;k++)L.push(pick(CD_V));for(let k=0;k<5;k++)L.push(pick(CD_C))}
+  L=shuf(L);let best=[],bn=0;
+  if(WB_DICT)for(const w of WB_DICT){if(w.length<bn||w.length>9||!/^[a-z]+$/.test(w)||!cdUses(w,L))continue;if(w.length>bn){bn=w.length;best=[w]}else best.push(w)}
+  z.show={kind:"cdl",type:"cdl",L,chk:!!WB_DICT};z.ans={best:shuf(best).slice(0,4),n:bn};publish()};setTimeout(go,50)}
+function makeQ6(){const m=H.mode,rnd=a=>a[Math.floor(Math.random()*a.length)];
+ if(m==="oddcity"){const i=qPick("oddcity",OCITY.map((x,i)=>i)),[pred,mem,foil]=OCITY[i],three=shuf(mem).slice(0,3),odd=rnd(foil),opts=shuf([...three,odd]);
+  return{show:{kind:"mc",type:"oddcity",opts},ans:{k:opts.indexOf(odd),why:`The other three are all ${pred}.`}}}
+ if(m==="tagline"){const i=qPick("tagline",TAG.map((x,i)=>i)),[f,line]=TAG[i],opts=shuf([f,...shuf(TAG.filter(x=>x[0]!==f)).slice(0,3).map(x=>x[0])]);
+  return{show:{kind:"mc",type:"tagline",line,opts},ans:{k:opts.indexOf(f),why:""}}}
+ if(m==="songsit"){const i=qPick("songsit",SONGSIT.map((x,i)=>i));return{show:{kind:"sv",type:"songsit",stage:"write",q:SONGSIT[i]},stage:"write",ans:{}}}
+ if(m==="budget"){const i=qPick("budget",BB_TH.map((x,i)=>i));return{show:{kind:"sv",type:"budget",stage:"write",q:BB_TH[i]},stage:"write",ans:{}}}
+ if(m==="cdl"){const z={show:{kind:"cdl",type:"cdl",wait:1,L:[]},ans:{best:[],n:0}};cdLoad(z);return z}
+ return null}
+
+// ===== Hex Kingdoms =====
+const KBW=10,KBH=9,KBT={g:["Grass","#a6d65f","🌾"],f:["Forest","#4f9a46","🌲"],d:["Desert","#efd593","🏜️"],l:["Flowers","#eaa7cf","🌸"],c:["Canyon","#c97b4a","🪨"],w:["Water","#5aaee3","🌊"],m:["Mountain","#8d939c","⛰️"],k:["Castle","#f4c542","🏰"]};
+const KBB="gfdlc";
+function kbNb(i){const r=Math.floor(i/KBW),c=i%KBW,o=r%2?[[-1,0],[-1,1],[0,-1],[0,1],[1,0],[1,1]]:[[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]];return o.map(([a,b])=>[r+a,c+b]).filter(([a,b])=>a>=0&&b>=0&&a<KBH&&b<KBW).map(([a,b])=>a*KBW+b)}
+function kbDist(i,j){const cube=k=>{const r=Math.floor(k/KBW),c=k%KBW,x=c-(r-(r&1))/2;return[x,r,-x-r]},a=cube(i),b=cube(j);return Math.max(...a.map((v,n)=>Math.abs(v-b[n])))}
+function kbInit(bs){const N=KBW*KBH,types=[..."gfdlcgfdlcgfdlc","w","w","m","w","m"],seeds=[];
+ for(let t=0;t<400&&seeds.length<types.length;t++){const p=Math.floor(Math.random()*N);if(seeds.every(s=>kbDist(s,p)>=2))seeds.push(p)}
+ const ty=shuf(types).slice(0,seeds.length);bs.t=Array(N).fill("g").map((_,i)=>{let b=0,bd=99;seeds.forEach((s,k)=>{const d=kbDist(s,i)+Math.random()*.9;if(d<bd){bd=d;b=k}});return ty[b]});
+ const ks=[];for(let t=0;t<500&&ks.length<4;t++){const p=Math.floor(Math.random()*N);if(KBB.includes(bs.t[p])&&ks.every(s=>kbDist(s,p)>=4))ks.push(p)}ks.forEach(p=>bs.t[p]="k");
+ const n=bs.order.length,per=n<=2?16:n===3?14:12;bs.own=Array(N).fill(-1);bs.left={};bs.order.forEach(id=>bs.left[id]=per);bs.put=0;bs.lastC=[];bs.prevC=[];kbDraw(bs)}
+function kbDraw(bs){const ok=KBB.split("").filter(t=>bs.t.some((x,i)=>x===t&&bs.own[i]<0));bs.card=ok.length?ok[Math.floor(Math.random()*ok.length)]:null}
+function kbLegal(bs,si){if(!bs.card)return[];const free=bs.t.map((x,i)=>i).filter(i=>bs.t[i]===bs.card&&bs.own[i]<0),adj=free.filter(i=>kbNb(i).some(j=>bs.own[j]===si));return adj.length?adj:free}
+function kbScore(bs){const o={};bs.order.forEach((id,si)=>{let k=0,f=0,big=0;bs.t.forEach((x,i)=>{if(x==="k"&&kbNb(i).some(j=>bs.own[j]===si))k++;if(bs.own[i]===si&&kbNb(i).some(j=>bs.t[j]==="w"))f++});
+  const seen=new Set();bs.own.forEach((s,i)=>{if(s!==si||seen.has(i))return;let n=0;const q=[i];seen.add(i);while(q.length){const x=q.pop();n++;kbNb(x).forEach(j=>{if(bs.own[j]===si&&!seen.has(j)){seen.add(j);q.push(j)}})}big=Math.max(big,n)});
+  o[id]={k,f,g:Math.floor(big/2),tot:k*3+f+Math.floor(big/2)}});return o}
+function kbEnd(bs){const sc=kbScore(bs);bs.ranks=bs.order.slice().sort((a,b)=>sc[b].tot-sc[a].tot);bLog(bs,`🏆 ${nameOf(bs.ranks[0])} built the strongest kingdom with ${sc[bs.ranks[0]].tot} points!`);return finishBoard()}
+function kbInput(bs,id,v){const si=bs.turn,i=+v.cell;if(!kbLegal(bs,si).includes(i)||bs.left[id]<=0)return;
+ if(bs.put===0){bs.prevC=bs.lastC;bs.lastC=[]}bs.own[i]=si;bs.left[id]--;bs.put++;bs.lastC.push(i);
+ if(bs.put<3&&bs.left[id]>0&&kbLegal(bs,si).length)return publish();
+ bLog(bs,`${nameOf(id)} built ${bs.put} on ${KBT[bs.card][0]} (${bs.left[id]} left)`);bs.put=0;
+ if(bs.order.every(o=>bs.left[o]<=0))return kbEnd(bs);
+ for(let k=0;k<bs.order.length;k++){b2Next(bs);if(bs.left[bs.order[bs.turn]]>0)break}
+ kbDraw(bs);if(!bs.card)return kbEnd(bs);return publish()}
+function kbRender(v,bs,mine,nm){const R=17,W=Math.sqrt(3)*R,ox=W/2+4,oy=R+4,si=bs.turn,legal=mine?new Set(kbLegal(bs,si)):new Set(),sc=kbScore(bs);
+ const X=i=>{const r=Math.floor(i/KBW),c=i%KBW;return ox+c*W+(r%2?W/2:0)},Y=i=>oy+Math.floor(i/KBW)*1.5*R;
+ const pts=(x,y,s)=>[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k-Math.PI/2;return `${(x+s*Math.cos(a)).toFixed(1)},${(y+s*Math.sin(a)).toFixed(1)}`}).join(" ");
+ let g="";bs.t.forEach((t,i)=>{const x=X(i),y=Y(i),o=bs.own[i],lg=legal.has(i),fresh=bs.lastC.includes(i)||(bs.put===0&&bs.prevC.includes(i));
+  g+=`<polygon points="${pts(x,y,R-.5)}" fill="${KBT[t][1]}" stroke="${lg?"#ffd43b":"#fff"}" stroke-width="${lg?3:1}" ${lg?`data-bd="U:${i}" style="cursor:pointer"`:""}/>`;
+  if("wmk".includes(t))g+=`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="${t==="k"?17:14}" pointer-events="none">${KBT[t][2]}</text>`;
+  if(o>=0)g+=`<path d="M${x-8} ${y+7}V${y-1}L${x} ${y-8}L${x+8} ${y-1}V${y+7}Z" fill="${SEATC[o]}" stroke="${fresh?"#ffd43b":"#fff"}" stroke-width="${fresh?3:1.6}" pointer-events="none"/>`;
+  else if(lg)g+=`<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".85" pointer-events="none"/>`});
+ const w=ox+KBW*W+W/2,h=oy+(KBH-1)*1.5*R+R+4,card=bs.card?KBT[bs.card]:null,need=Math.min(3-bs.put,bs.left[bs.order[si]]||0);
+ const main=`<svg viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" class="bsvg">${g}</svg>`;
+ const cardH=card?`<div style="display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0"><span style="background:${card[1]};border:2px solid #fff;box-shadow:0 2px 6px #0003;border-radius:10px;padding:8px 14px;font-weight:800;font-size:18px;color:#222">${card[2]} ${card[0]}</span></div>`:"";
+ const table=`<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px"><tr style="text-align:left;opacity:.75"><th></th><th>🏰×3</th><th>🌊</th><th>🔗</th><th>🏠 left</th><th>Total</th></tr>${bs.order.map((id,k)=>`<tr><td><i class="dot" style="background:${SEATC[k]}"></i> ${esc(nm(id))}</td><td>${sc[id].k}</td><td>${sc[id].f}</td><td>${sc[id].g}</td><td>${bs.left[id]}</td><td><b>${sc[id].tot}</b></td></tr>`).join("")}</table>`;
+ const ctl=cardH+(mine?`<p class="turn">Your turn: build ${need} more on ${card?card[0]:""} (glowing hexes)</p>`:bs.done?"":`<p class="turn">${esc(nm(bs.order[si]))} is building on ${card?card[0]:"…"}</p>`)+table+
+  `<p class="hint" style="font-size:13px">Each turn you get a terrain card and build 3 houses on that terrain, next to your own houses when you can. Score: 🏰 3 per castle your houses touch · 🌊 1 per house next to water · 🔗 1 per 2 houses in your biggest connected group. Mountains, water and castles can't be built on. Highest total when all houses are built wins.</p>`;
+ return{main,ctl}}
+
 function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:QZ(H.mode)?qShow(z):H.mode==="chain"?chainShow(z):H.mode==="wbomb"?bombShow(z):H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
   :H.mode==="price"?{q:PR[z.i].q,u:PR[z.i].u,e:PR[z.i].e}
@@ -3029,7 +3232,7 @@ function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null
   left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,guessed:Object.keys(H.guesses),
   answers:H.phase==="reveal"?H.autoRes||[]:null,answer:H.phase==="reveal"&&z?(QZ(H.mode)?z.ans:H.mode==="chain"||H.mode==="wbomb"?{done:1}:H.mode==="who"?{name:z.name,solver:z.solver}:H.mode==="price"?{a:PR[z.i].a,n:PR[z.i].n}:H.mode==="story"?{start:z.start,lines:z.lines,votes:z.votes}:H.mode==="timeline"?{ans:z.ans}:H.mode==="odd"?{odd:z.odd,why:z.why}:UCM(H.mode)?{uc:z.uc,civ:z.civ,ucw:z.ucw,votes:z.votes,sg:z.sg==null?null:z.sg}:{target:z.target,guesses:H.guesses}):null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
-function revealAuto(){const z=H.puz;H.phase="reveal";H.locked=true;
+function revealAuto(){if(svToVote())return;const z=H.puz;H.phase="reveal";H.locked=true;
  if(H.mode==="story")return publish();
  if(QZ(H.mode))return revealQ();
  if(H.mode==="chain"){H.phase="clue";return chainFinish()}
@@ -3182,7 +3385,7 @@ const isBoard=m=>!!(MODES[m]&&MODES[m].b);
 const SEATC=["#e03131","#2f9e44","#f08c00","#1971c2","#9c36b5","#0b7285"],SEATN=["Red","Green","Yellow","Blue","Purple","Teal"];
 const LADDERS={1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100},SNAKES={16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
 const DIE=["","⚀","⚁","⚂","⚃","⚄","⚅"];
-function seats(){return shuf(H.order.filter(id=>H.players[id])).slice(0,H.mode==="uttt"||H.mode==="hex"?2:["ludo","c4","bship","blk"].includes(H.mode)?4:6)}
+function seats(){return shuf(H.order.filter(id=>H.players[id])).slice(0,H.mode==="uttt"||H.mode==="hex"?2:["ludo","c4","bship","blk","kb"].includes(H.mode)?4:6)}
 function makeBoard(){const order=seats(),bs={order,turn:0,last:null,log:[],done:false,ranks:null};
  if(H.mode==="snakes"||H.mode==="striv"){bs.pos={};order.forEach(id=>bs.pos[id]=0)}
  if(H.mode==="dots"){bs.n=6;bs.lines={};bs.boxes={}}
