@@ -2009,6 +2009,9 @@ const MODES={
  conn:{n:"Connections",s:"16 films, 4 hidden groups (same director, hero, music director or year). Solve the grid on your own phone. +2 per group, +3 for finishing first.",tm:180},
  buzz:{n:"Reaction Buzzer",s:"A question pops up at a random moment. Fastest correct tap +3, correct +1, wrong −1!",tm:15},
  dlgf:{n:"Dialogue Finish",s:"The start of a famous Telugu dialogue. Pick how it ends! +2, fastest +3.",tm:20},
+ mlink:{n:"Missing Link",s:"Two films. Name a third film that shares a hero, director or music director with both of them. First valid answer +3.",tm:40},
+ clash:{n:"Release Clash",s:"Famous Sankranti and Dussehra box-office clashes. Which film was the bigger hit? +2, fastest +3.",tm:15},
+ remorig:{n:"Remake or Original?",s:"A Telugu film title. Is it an original story or a remake of another film? Quick taps! +2, fastest +3.",tm:10},
  twist:{n:"Interval Twist",s:"The first half of a famous Telugu film's story. What happens next? Pick the real twist. +2, fastest +3.",tm:30},
  yearq:{n:"Year Guess",s:"A film is shown. Guess its release year. Exact +5, 1 year off +4, 2 off +3…",tm:20},
  remake:{n:"Remake Radar",s:"Telugu films and their remakes (Hindi, Tamil, Malayalam, Kannada…). Pick the right one. +2, fastest +3.",tm:20},
@@ -2047,6 +2050,10 @@ const MODES={
  shape:{n:"Country Shapes",s:"Just the outline of a country. Which one is it? +2, fastest +3.",tm:25,mp:1},
  stshape:{n:"Indian State Shapes",s:"The outline of an Indian state or UT. Name it! +2, fastest +3.",tm:25,mp:1},
  usshape:{n:"US State Shapes",s:"The outline of one of the 50 US states. Which one? +2, fastest +3.",tm:25,mp:1},
+ gdet:{n:"Geo Detective",s:"Three clues (a famous dish, a festival, a landmark). Pin the mystery city on the world map. Closer pin, more points.",tm:45,g:"gdet"},
+ bwalk:{n:"Border Walk",s:"Walk from one country to another by land, naming the countries in between. Shortest route +5.",tm:60,mp:1},
+ night:{n:"Night Lights",s:"A NASA satellite photo of a country at night. Recognise it from its city lights! +2, fastest +3.",tm:20,mp:1},
+ wx:{n:"Weather Guess",s:"What's the temperature right now in Leh, Dubai, Reykjavík or Hyderabad? Live weather data. Closest wins.",tm:25,mp:1},
  blurlm:{n:"Blurry Landmark",s:"A photo of a famous place starts very blurry and gets sharper every 5 seconds. Guess early: +5 → +1.",tm:35,mp:1},
  currency:{n:"Currency Match",s:"Which currency does a country use, or which country uses a currency? +2, fastest +3.",tm:15,mp:1},
  stdist:{n:"State by Districts",s:"Three district names. Which Indian state are they in? +2, fastest +3.",tm:15,mp:1},
@@ -2060,8 +2067,8 @@ const MODES={
  dist:{n:"Distance Duel",s:"How far apart are two places, in km? Closest guess wins. Up to 5 points.",tm:40,mp:1}
 };
 const isGeo=m=>!!(MODES[m]&&MODES[m].g);
-const VIEWS={w:[[20,10],2],mix:[[20,10],2],in:[[22.5,80],4],te:[[16.3,80.2],6],food:[[22.5,80],4],route:[[22.5,80],4],mtn:[[20,10],2]};
-const SCALE={w:1500,mix:1500,in:400,te:100,food:400,route:250,mtn:1500};
+const VIEWS={w:[[20,10],2],mix:[[20,10],2],in:[[22.5,80],4],te:[[16.3,80.2],6],food:[[22.5,80],4],route:[[22.5,80],4],mtn:[[20,10],2],gdet:[[20,10],2]};
+const SCALE={w:1500,mix:1500,in:400,te:100,food:400,route:250,mtn:1500,gdet:1500};
 function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dg=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
 function geoPts(k,mode,reg){const s=mode==="geoMix"?(reg==="w"?1500:400):SCALE[MODES[mode].g];return k<1?1000:Math.round(1000*Math.exp(-k/s))}
 const fmtKm=k=>k<10?k.toFixed(1)+" km":Math.round(k).toLocaleString("en-IN")+" km";
@@ -2223,7 +2230,7 @@ function photo(n){if(PH[n]!==undefined)return PH[n];PH[n]=null;const ti=(WIKI[n]
  fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(ti)).then(r=>r.ok?r.json():null).then(j=>{if(!j||j.type==="disambiguation")return;
   let u=j.originalimage&&j.originalimage.width<=1400?j.originalimage.source:j.thumbnail?j.thumbnail.source.replace(/\/\d+px-/,"/800px-"):null;
   if(u&&!/\.svg/i.test(u)){PH[n]=u;if(V&&V.show&&V.show.n===n)render()}}).catch(()=>{});return null}
-function renderGeo(v){const sh=v.show||{},m=MODES[v.mode];guessBox.hidden=true;const ph=sh.n&&!sh.ab?photo(sh.n):null;
+function renderGeo(v){const sh=v.show||{},m=MODES[v.mode];guessBox.hidden=true;const ph=sh.n&&!sh.ab&&!/^🕵️/.test(sh.n)?photo(sh.n):null;
  const timer=v.phase==="clue"&&endLocal&&!v.locked?`<div class="secs" id="tn"></div>`:v.locked&&v.phase==="clue"?`<div class="secs">Time's up!</div>`:"";
  let body=`${ph?`<img class="ph" src="${esc(ph)}" alt="${esc(sh.n)}" onerror="this.remove()"><p class="phc">Photo: Wikipedia</p>`:`<div class="emoji" style="font-size:44px;margin:4px 0">${esc(sh.e)}</div>`}<div class="place">${esc(sh.n)}</div><p class="hint">${esc(sh.w)}</p>`;
  if(v.phase==="reveal"&&v.answer){const a=v.answer;
@@ -2365,7 +2372,7 @@ let WSH=null;
 let USH=null;
 let ISH=null;
 // ===== Map quizzes, Distance Duel, Which Came First, Common Link =====
-const QZ=m=>["blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
+const QZ=m=>["mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
 const isMp=m=>!!(MODES[m]&&MODES[m].mp);
 const UCM=m=>m==="undercover"||m==="spy"||m==="rules";
 const flagURL=id=>`https://flagcdn.com/w320/${id}.png`;
@@ -2379,7 +2386,7 @@ let WPOOL=[],WSHP=[],ISHP=[],USHP=[];
 const LINK_STOP=["reddy","kumar","prasad","naidu","babu","sharma","krishna","rao","raju","varma","sri","shri","devi"];
 function linkOK(g,name){if(!g)return false;if(check(g,name)==="yes")return true;const n=x=>String(x).toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
  const toks=n(name).split(" ").filter(w=>w.length>=4&&!LINK_STOP.includes(w)),gs=n(g).split(" ");return toks.some(w=>gs.some(x=>x===w||(x.length>=5&&score(x,w)>=.8)))}
-function makeQ(){const m=H.mode;{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
+function makeQ(){const m=H.mode;{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
  if(m==="flag"||m==="shape"||m==="stshape"||m==="usshape"){const arr=m==="stshape"?ISH:m==="usshape"?USH:WSH,pool=m==="flag"?WPOOL:m==="shape"?WSHP:m==="usshape"?USHP:ISHP,i=qPick(m,pool),wr=qNear(arr,i,pool,3),opts=shuf([i,...wr]);
   return{show:{kind:"mc",type:m,id:arr[i].id,i,opts:opts.map(j=>arr[j].n)},ans:{k:opts.indexOf(i),why:m==="flag"?"":""}}}
  if(m==="hilo"){for(let t=0;t<50;t++){const a=M[Math.floor(Math.random()*M.length)],b=M[Math.floor(Math.random()*M.length)];if(!a||!b||a.t===b.t||Math.abs(a.y-b.y)<2||Math.abs(a.y-b.y)>15)continue;
@@ -2399,16 +2406,26 @@ function qShow(z){return z.show.type==="conn"?connShow(z):z.show.type==="lzoom"|
 function qAllIn(){const ids=H.order.filter(i=>H.players[i]);return ids.length&&ids.every(i=>H.guesses[i])}
 function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connInput(id,v);
  if(k==="mc"){const x=+v;if(!(x>=0&&x<z.show.opts.length)||H.guesses[id])return;H.guesses[id]={k:x,at:Date.now(),lv:z.lv||1}}
+ else if(k==="mlink"){if(typeof v!=="string"||!v.trim())return;const txt=v.trim().slice(0,60);let best=null,bs=0;M.forEach(x=>{const s=score(txt,x.t);if(s>bs){bs=s;best=x}});const f=bs>=.8?best.t:null;H.guesses[id]={txt,t:f,ok:!!f&&z.valid.includes(f),at:Date.now()}}
+ else if(k==="walk"){if(!Array.isArray(v))return;H.guesses[id]={list:v.map(s=>String(s).slice(0,40)).slice(0,12)}}
+ else if(k==="temp"){const x=Number(v);if(!isFinite(x)||x<-80||x>70||z.show.wait)return;H.guesses[id]={x}}
  else if(k==="year"){const x=Math.round(Number(v));if(!(x>=1900&&x<=2100))return;H.guesses[id]={x}}
  else if(k==="list"){if(!Array.isArray(v))return;H.guesses[id]={list:v.map(s=>String(s).slice(0,40)).slice(0,25)}}
  else if(k==="num"){const x=Number(v);if(!isFinite(x)||x<0)return;H.guesses[id]={x}}
  else{if(typeof v!=="string"||!v.trim())return;H.guesses[id]={text:v.trim().slice(0,60),lv:z.lv,at:Date.now()}}
- if(k!=="text"&&k!=="list"&&qAllIn())return revealAuto();return publish()}
+ if(!["text","list","mlink","walk"].includes(k)&&qAllIn())return revealAuto();return publish()}
 function revealQ(){const z=H.puz,ids=H.order.filter(id=>H.players[id]),k=z.show.kind;let res;
  if(k==="mc"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.k===z.ans.k)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.k===z.ans.k,p=ok?((z.show.type==="lzoom"||z.show.type==="blurlm")?Math.max(1,6-(g.lv||1)):z.show.type==="buzz"?(g.at===first?3:1):g.at===first?3:2):(g&&z.show.type==="buzz"?-1:0);return{id,name:H.players[id].name,pts:p,det:!g?"no answer":ok?(z.show.type==="lzoom"?`correct at zoom level ${g.lv||1}`:z.show.type==="blurlm"?`correct at blur level ${g.lv||1}`:g.at===first?"correct · fastest!":"correct"):"picked "+z.show.opts[g.k]}})}
  else if(k==="conn"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.solved.length===4)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],n=g?g.solved.length:0,b=g&&n===4&&g.at===first?3:0;return{id,name:H.players[id].name,pts:n*2+b,det:g?`${n}/4 groups · ${g.mist} mistake${g.mist===1?"":"s"}${b?" · first to finish!":""}`:"no answer"}})}
+ else if(k==="mlink"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.ok)first=Math.min(first,g.at)});
+  res=ids.map(id=>{const g=H.guesses[id],p=g&&g.ok?(g.at===first?3:2):0;return{id,name:H.players[id].name,pts:p,det:!g?"no answer":g.ok?`${g.t} ✓${g.at===first?" · first!":""}`:g.t?`${g.t} doesn't link both`:`“${g.txt}” isn't in the film list`}})}
+ else if(k==="walk"){const best=z.ans.path.length;res=ids.map(id=>{const g=H.guesses[id];if(!g||!g.list.length)return{id,name:H.players[id].name,pts:0,det:"no route"};
+   const mid=g.list.map(bwName),path=[z.show.a,...mid,z.show.b],G=bwGraph(),bad=mid.findIndex(x=>!x);let ok=bad<0;if(ok)for(let i=0;i+1<path.length;i++)if(!G[path[i]]||!G[path[i]].has(path[i+1])){ok=false;break}
+   const p=ok?Math.max(2,5-(path.length-best)):0;return{id,name:H.players[id].name,pts:p,det:`${ok?"✓":"✗"} ${(ok?path:[z.show.a,...g.list,z.show.b]).join(" → ")}${ok&&path.length===best?" · shortest!":""}${bad>=0?` · “${g.list[bad]}” not recognised`:""}`}})}
+ else if(k==="temp"){const a=z.ans.a;if(a==null){res=ids.map(id=>({id,name:H.players[id].name,pts:0,det:"weather unavailable"}))}else{const err=id=>{const g=H.guesses[id];return g?Math.abs(g.x-a):Infinity},best=Math.min(...ids.map(err));
+   res=ids.map(id=>{const e=err(id),g=H.guesses[id];let p=e<=1?5:e<=2?4:e<=4?3:e<=6?2:e<=10?1:0;if(g&&e===best&&p)p+=1;p=Math.min(p,5);return{id,name:H.players[id].name,pts:p,e,det:g?`said ${g.x}°C · ${e<.05?"exact!":e.toFixed(1)+"° off"}${e===best?" · closest":""}`:"no guess"}});res.sort((x,y)=>x.e-y.e)}}
  else if(k==="year"){const a=z.ans.a;res=ids.map(id=>{const g=H.guesses[id],d=g?Math.abs(g.x-a):99,p=g?yrPts(d):0;return{id,name:H.players[id].name,pts:p,e:d,det:g?`said ${g.x} · ${d===0?"exact!":d+" year"+(d>1?"s":"")+" off"}`:"no guess"}});res.sort((x,y)=>x.e-y.e)}
  else if(k==="list"){const nb=z.ans.list;z.ans.by={};res=ids.map(id=>{const g=H.guesses[id],got=nb.filter(n=>(g?g.list:[]).some(x=>bMatch(x,n)));got.forEach(n=>(z.ans.by[n]=z.ans.by[n]||[]).push(H.players[id].name));
   const p=Math.min(12,got.length+(got.length===nb.length?2:0));return{id,name:H.players[id].name,pts:p,det:g?`${got.length}/${nb.length}${got.length?": "+got.join(", "):""}${got.length===nb.length?" · all of them!":""}`:"no answer"}})}
@@ -2416,7 +2433,7 @@ function revealQ(){const z=H.puz,ids=H.order.filter(id=>H.players[id]),k=z.show.
   res=ids.map(id=>{const e=err(id),g=H.guesses[id];let p=e<=.05?4:e<=.15?3:e<=.3?2:e<=.6?1:0;if(g&&e===best)p+=1;
    return{id,name:H.players[id].name,pts:p,e,det:g?`said ${Math.round(g.x).toLocaleString("en-IN")} km · ${e<.005?"spot on!":Math.round(e*100)+"% off"}${e===best?" · closest":""}`:"no guess"}});res.sort((x,y)=>x.e-y.e)}
  else res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&linkOK(g.text,z.ans.n),p=ok?Math.max(2,6-g.lv):0;return{id,name:H.players[id].name,pts:p,det:!g?"no answer":ok?`“${g.text}” after ${g.lv} film${g.lv>1?"s":""}`:`said “${g.text}”`}});
- res.forEach(r=>H.players[r.id].score+=r.pts);if(k!=="num"&&k!=="year")res.sort((a,b)=>b.pts-a.pts);
+ res.forEach(r=>H.players[r.id].score+=r.pts);if(k!=="num"&&k!=="year"&&k!=="temp")res.sort((a,b)=>b.pts-a.pts);
  H.phase="reveal";H.locked=true;H.autoRes=res;H.lastAward=res.filter(r=>r.pts>0).map(r=>({name:r.name,pts:r.pts}));publish()}
 setInterval(()=>{if(!H||H.phase!=="clue"||!QZ(H.mode)||!H.puz)return;
  if(H.mode==="buzz"&&H.puz.show.wait&&Date.now()>=H.puz.go){H.puz.show={kind:"mc",type:"buzz",...H.puz.hid};publish()}
@@ -2434,6 +2451,12 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  else if(sh.type==="dist"){const c=x=>`<div class="dc"><span>${esc(x.e)}</span><b>${esc(x.n)}</b><small>${esc(x.loc)}</small></div>`;body=`<div class="dq">${c(sh.a)}<div class="dx">↔<small>? km</small></div>${c(sh.b)}</div><p class="hint">How far apart are they, in a straight line? Closest guess wins.</p>`}
  else if(sh.type==="link")body=`<p class="hint">What links these films? It's a <b>director</b>, a <b>hero</b> or a <b>music director</b>. A new film appears every few seconds, and fewer films means more points (+5, +4, +3, +2).</p><ol class="lk4">${[0,1,2,3].map(k=>{const f=(sh.films||[])[k];return `<li class="${f?"on":""}">${f?`<b>${esc(f.t)}</b> <small>${f.y}</small>`:"🔒 coming up…"}</li>`}).join("")}</ol>`;
  const BIG=(s,sz)=>`<div class="big" style="font-size:${sz||"clamp(22px,6vw,30px)"};margin:8px 0">${s}</div>`,FL=sh.id?`<div class="flagq sm"><img src="${flagURL(sh.id)}" alt="" onerror="this.remove()"></div>`:"";
+ if(sh.type==="mlink")body=BIG("🔗 Find the missing link","clamp(22px,6vw,28px)")+`<div class="dq"><div class="dc"><span>🎬</span><b>${esc(sh.a.t)}</b><small>${sh.a.y||""}</small></div><div class="dx">?</div><div class="dc"><span>🎬</span><b>${esc(sh.b.t)}</b><small>${sh.b.y||""}</small></div></div><p class="hint">Name ONE film that shares a hero, director or music director with <b>both</b>. First valid answer +3, others +2.</p>`;
+ if(sh.type==="clash")body=BIG(`⚔️ ${esc(sh.occ)} box-office clash`,"clamp(21px,5.8vw,28px)")+`<p class="hint">These released together. Which one was the bigger hit?</p>`;
+ if(sh.type==="remorig")body=BIG("🎬 "+esc(sh.t),"clamp(24px,7vw,34px)")+`<p class="hint">Original Telugu story, or a remake of another film?</p>`;
+ if(sh.type==="bwalk")body=BIG(`🚶 ${esc(sh.a)} → ${esc(sh.b)}`,"clamp(21px,5.8vw,28px)")+`<div class="dq">${[[sh.a,sh.ia],[sh.b,sh.ib]].map(([n,c])=>`<div class="dc">${c?`<img src="${flagURL(c)}" alt="" style="width:56px;border-radius:4px" onerror="this.remove()">`:"<span>🏳️</span>"}<b>${esc(n)}</b></div>`).join('<div class="dx">→</div>')}</div><p class="hint">Walk by land, country to country. The shortest route crosses <b>${sh.n}</b> countr${sh.n===1?"y":"ies"} in between. Shortest route +5, each extra step −1.</p>`;
+ if(sh.type==="night")body=`<div id="qmh"></div><p class="hint">${a?"":"🌃 Which country is this, at night from space?"}</p>`;
+ if(sh.type==="wx")body=sh.wait?`<div class="buzzw">🌦️<b>Checking the sky…</b></div>`:sh.fail?`<p class="hint">Couldn't reach the weather service. Skip this round.</p>`:BIG(`🌡️ ${esc(sh.city)}`,"clamp(26px,7vw,36px)")+`<p class="hint">${esc(sh.wh)}${sh.time?` · local time ${esc(sh.time)}`:""}<br>What's the temperature there <b>right now</b>? Live data. Within 1°: +5, 2°: +4, 4°: +3…</p>`;
  if(sh.type==="blurlm")body=sh.wait?`<div class="buzzw">📷<b>Finding a photo…</b></div>`:sh.noimg?`<p class="hint">Couldn't load a photo this time. Pick the place anyway!</p>`:`<div class="blurw"><img src="${esc(sh.img)}" alt="Mystery place" style="filter:blur(${a?0:[22,13,7,3,0][(sh.lv||1)-1]}px)"></div><p class="hint">${a?"":`Which famous place is this? It gets sharper every 5 seconds. Answer early: +5 → +1. Blur level ${sh.lv||1}/5`}</p>`;
  if(sh.type==="twist")body=BIG("🎬 "+esc(sh.f),"clamp(24px,6.5vw,32px)")+`<p class="setup">${esc(sh.setup)}</p><p class="hint">What happens next? Pick the real twist!</p>`;
  if(sh.type==="currency")body=FL+BIG("💱 "+esc(sh.q),"clamp(21px,5.8vw,28px)");
@@ -2450,6 +2473,9 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  if(sh.type==="lzoom"||sh.type==="river")body=`<div id="qmh"></div><p class="hint">${sh.type==="lzoom"?(a?"":`Which famous place is this? It zooms out every 6 seconds. Answer early for more points (+5 → +1). Zoom ${sh.lv||1}/5`):"Which river is drawn in blue?"}</p>`;
  if(a){if(sh.kind==="mc")body+=`<div class="ans">✅ ${esc(sh.opts[a.k])}${a.why?`<small>${esc(a.why)}</small>`:""}</div>`;
   else if(sh.kind==="year")body+=`<div class="ans">📅 ${a.a}</div>`;
+  else if(sh.kind==="mlink")body+=`<div class="ans">🔗 ${a.ex.length?esc(a.ex.slice(0,3).join(", ")):"…"}<small>${esc(a.eg)}${a.ex.length>3?` · and ${a.ex.length-3} more`:""}</small></div>`;
+  else if(sh.kind==="walk")body+=`<div class="ans">🚶 ${esc(a.path.join(" → "))}<small>One of the shortest land routes</small></div>`;
+  else if(sh.kind==="temp")body+=`<div class="ans">🌡️ ${a.a==null?"—":a.a+"°C"}<small>${esc(a.cond||"")} in ${esc(sh.city||"")} right now</small></div>`;
   else if(sh.kind==="conn")body+=a.groups.map(g=>`<div class="cxg"><b>${esc(g.name)}</b><small>${g.idx.map(i=>esc(sh.tiles[i])).join(", ")}</small></div>`).join("");
   else if(sh.kind==="list")body+=`<div class="ans">🗺️ ${esc(sh.c)}'s ${a.list.length} neighbours<small>${a.list.map(n=>esc(n)+(a.by&&a.by[n]?" ✓":"")).join(" · ")}</small></div>`;
   else if(sh.kind==="num")body+=`<div class="ans">📏 ${a.a.toLocaleString("en-IN")} km<small>${esc(sh.a.n)} ↔ ${esc(sh.b.n)}, as the crow flies</small></div>`;
@@ -2457,14 +2483,25 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
   body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">${r.pts<0?r.pts:"+"+r.pts}</span></li>`).join("")}</ol>`}
  else body+=`${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
  app.onclick=null;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"fastest +3":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2, fastest +3":"Up to 5"}</span></div>${body}</section>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"First +3":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"fastest +3":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2, fastest +3":"Up to 5"}</span></div>${body}</section>`;
  if(sh.type==="lzoom")qMapMount($('qmh'),"lz"+v.round+":"+(a?"r":sh.lv),(map,ly)=>{const T=TILES.Satellite;L.tileLayer(T.u,T.o).addTo(ly);map.setView([sh.lat,sh.lng],a?12:LZ[(sh.lv||1)-1],{animate:false});qMapLock(!a);if(a)L.marker([sh.lat,sh.lng],{icon:pinIcon("⭐")}).addTo(ly).bindTooltip(sh.opts[a.k],{permanent:true,direction:"top",offset:[0,-24],className:"tt"})});
+ if(sh.type==="night")qMapMount($('qmh'),"nl"+v.round+":"+(a?"r":"c"),(map,ly)=>{L.tileLayer(NIGHT_T,{maxNativeZoom:8,maxZoom:10,attribution:"NASA Earth Observatory / GIBS"}).addTo(ly);map.setView([sh.lat,sh.lng],sh.zm,{animate:false});qMapLock(!a)});
  if(sh.type==="river")qMapMount($('qmh'),"rv"+v.round+":"+(a?"r":"c"),(map,ly)=>{const r=RIVERS[sh.ri],T=TILES.Terrain;L.tileLayer(T.u,T.o).addTo(ly);qMapLock(false);const pl=L.polyline(r.s,{color:"#1c7ed6",weight:5,opacity:.95}).addTo(ly);map.fitBounds(pl.getBounds(),{padding:[24,24],animate:false});if(a)pl.bindTooltip(r.n,{permanent:true,direction:"center",className:"tt"})});
  tickT();hostPanel()}
 let qSel=-1,qKey="",qText="",qSent="";
 let qLst=[];
 function qInput(v,box){const sh=v.show||{},key=v.mode+v.round;if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[]}
  if(sh.kind==="conn")return connBox(v,box);
+ if(sh.kind==="mlink"){const el0=box.querySelector('#mlIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="mlIn";
+  box.innerHTML=`<h2>The missing film</h2><div class="row"><input type="text" id="mlIn" maxlength="60" placeholder="A Telugu film title"><button class="btn ok" id="qGo">${qSent?"Change":"Send"}</button></div><p class="mine">${qSent?`Your answer: “${esc(qSent)}” ✓`:"Spelling doesn't need to be perfect."}</p>`;
+  const el=box.querySelector('#mlIn');el.value=cur;if(fo)el.focus();const go=()=>{const x=el.value.trim();if(!x)return;qSent=x;sendAuto(x);el.value="";qInput(V,box)};box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
+ if(sh.kind==="walk"){const el0=box.querySelector('#wkIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="wkIn";
+  box.innerHTML=`<h2>Your route</h2><div class="lchips"><span style="border-color:#888">🏁 ${esc(sh.a)}</span>${qLst.map((x,k)=>`<span>${esc(x)}<button data-rm="${k}" aria-label="Remove">✕</button></span>`).join("")}<span style="border-color:#888">🎯 ${esc(sh.b)}</span></div><div class="row"><input type="text" id="wkIn" maxlength="40" placeholder="Next country on the way, press Enter"><button class="btn ok" id="qGo">Add</button></div><p class="mine">${qLst.length?"Sent ✓ Add or remove countries until time runs out.":"Add the countries in between, in order."}</p>`;
+  const el=box.querySelector('#wkIn');el.value=cur;if(fo||!cur)el.focus();const go=()=>{const x=el.value.trim();if(!x)return;qLst.push(x);sendAuto(qLst.slice());el.value="";qInput(V,box)};
+  box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{qLst.splice(+b.dataset.rm,1);sendAuto(qLst.slice());qInput(V,box)});return}
+ if(sh.kind==="temp"){if(sh.wait||sh.fail){box.innerHTML=`<h2>${sh.fail?"No weather this round":"One moment…"}</h2>`;return}const el0=box.querySelector('#tpIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="tpIn";
+  box.innerHTML=`<h2>Temperature in ${esc(sh.city)}</h2><div class="row"><input type="text" inputmode="decimal" id="tpIn" maxlength="5" placeholder="e.g. 24"><b>°C</b><button class="btn ok" id="qGo">${qSent?"Update":"Lock in"}</button></div><p class="mine">${qSent?`Locked in: ${esc(qSent)}°C ✓`:"Minus sign allowed for cold places!"}</p>`;
+  const el=box.querySelector('#tpIn');el.value=cur;if(fo)el.focus();const go=()=>{const x=parseFloat(el.value.replace(",","."));if(!isFinite(x)){el.focus();return}qSent=String(x);sendAuto(x);el.value="";qInput(V,box)};box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
  if(sh.wait){box.innerHTML=`<h2>Get ready…</h2><p class="mine">Don't blink! 👀</p>`;return}
  if(sh.kind==="year"){const cur=box.querySelector('#qNum')?box.querySelector('#qNum').value:"",fo=document.activeElement&&document.activeElement.id==="qNum";
   box.innerHTML=`<h2>Release year</h2><div class="row"><input type="text" inputmode="numeric" id="qNum" maxlength="4" placeholder="e.g. 2012"><button class="btn ok" id="qGo">${qSent?"Update":"Lock in"}</button></div><p class="mine">${qSent?`Locked in: ${esc(qSent)} ✓ You can change it until time runs out.`:""}</p>`;
@@ -2940,13 +2977,47 @@ function loadPack(n){if(PKP[n])return PKP[n];
  PKP[n]=n==="leaflet"?(window.L?Promise.resolve():(()=>{const l=document.createElement("link");l.rel="stylesheet";l.href=LEAF_CSS;document.head.appendChild(l);return loadScript(LEAF_JS).catch(()=>loadScript(LEAF_JS2))})()):loadScript("packs/"+n+".js?v="+PACKV[n]);
  PKP[n].catch(()=>{delete PKP[n]});return PKP[n]}
 function packsFor(m){if(!m||!MODES[m])return[];if(isGeo(m))return["leaflet","geo"];if(["flag","shape","stshape","usshape"].includes(m))return["shapes"];
- if(["capital","borders","currency","bigger"].includes(m))return["atlas"];if(m==="river")return["leaflet","atlas"];if(m==="lzoom")return["leaflet"];return[]}
+ if(["capital","borders","currency","bigger"].includes(m))return["atlas"];if(m==="river")return["leaflet","atlas"];if(m==="lzoom"||m==="night")return["leaflet"];if(m==="bwalk")return["atlas"];return[]}
 function havePacks(l){return l.every(n=>n==="leaflet"?!!window.L:PKOK[n])}
 function loadPacks(l){return Promise.all(l.map(loadPack))}
 window.__pack=(n,d)=>{if(n==="geo"){GEO_LAND=d.GEO_LAND;GEO_BORD=d.GEO_BORD;IN_OUT=d.IN_OUT;IN_ST=d.IN_ST;IN_RIV=d.IN_RIV}
  if(n==="shapes"){WSH=d.WSH;USH=d.USH;ISH=d.ISH;WPOOL=WSH.map((x,i)=>i);WSHP=WPOOL.filter(i=>WSH[i].b[2]*WSH[i].b[3]>=40);ISHP=ISH.map((x,i)=>i).filter(i=>ISH[i].b[2]*ISH[i].b[3]>=150);USHP=USH.map((x,i)=>i).filter(i=>USH[i].b[2]*USH[i].b[3]>=150)}
  if(n==="atlas"){RIVERS=d.RIVERS;CAPS=d.CAPS;BORD=d.BORD;BALIAS=d.BALIAS;CUR=d.CUR;AREA=d.AREA}PKOK[n]=1};
 const LOADING=`<section class="ticket"><div class="big">Loading game…</div><p class="hint">Fetching maps and data for this game.</p></section>`;
+// ===== Missing Link, Release Clash, Remake or Original?, Border Walk, Geo Detective, Night Lights, Weather Guess =====
+// Release clashes: [occasion, films, index of the bigger hit]
+const CLASH=[["Sankranti 2025",["Game Changer","Daaku Maharaaj","Sankranthiki Vasthunam"],2],["Sankranti 2024",["Guntur Kaaram","Hanu-Man","Naa Saami Ranga","Saindhav"],1],["Sankranti 2023",["Waltair Veerayya","Veera Simha Reddy"],0],["Sankranti 2021",["Krack","Red","Alludu Adhurs"],0],["Sankranti 2020",["Ala Vaikunthapurramuloo","Sarileru Neekevvaru"],0],["Sankranti 2019",["Vinaya Vidheya Rama","F2: Fun and Frustration","NTR: Kathanayakudu"],1],["Sankranti 2018",["Agnyaathavaasi","Jai Simha"],1],["Sankranti 2017",["Khaidi No. 150","Gautamiputra Satakarni","Shatamanam Bhavati"],0],["Sankranti 2014",["1: Nenokkadine","Yevadu"],1],["Sankranti 2012",["Businessman","Bodyguard"],0],["Sankranti 2011",["Mirapakay","Parama Veera Chakra"],0],["Dussehra 2022",["GodFather","The Ghost","Swathimuthyam"],0],["Dussehra 2023",["Bhagavanth Kesari","Tiger Nageswara Rao"],0],["Dussehra 2018",["Aravinda Sametha Veera Raghava","Hello Guru Prema Kosame"],0],["Christmas 2023",["Salaar: Part 1 – Ceasefire","Dunki"],0]];
+const ORIGS=["Baahubali: The Beginning","Magadheera","Eega","RRR","Pushpa: The Rise","Rangasthalam","Mahanati","Sita Ramam","Jersey","Athadu","Arya","Bommarillu","Manam","Pelli Choopulu","Kshana Kshanam","Shiva","Geetha Govindam","Hanu-Man","Karthikeya 2","Jathi Ratnalu","Fidaa","C/o Kancharapalem","Ee Nagaraniki Emaindi","Agent Sai Srinivasa Athreya","Mahanati"];
+// [city, lat, lng, dish, festival, landmark, country/state]
+const GDET=[["Hyderabad",17.385,78.4867,"Dum biryani","Bonalu","A 1591 monument with four minarets","Telangana"],["Chennai",13.0827,80.2707,"Filter coffee and idli","The Margazhi music season","One of the world's longest urban beaches","Tamil Nadu"],["Kolkata",22.5726,88.3639,"Rosogolla","Durga Puja pandals","A cantilever bridge over the Hooghly","West Bengal"],["Mumbai",19.076,72.8777,"Vada pav","Ganeshotsav","An arch facing the Arabian Sea","Maharashtra"],["Delhi",28.6139,77.209,"Chole bhature","The Republic Day parade","A war memorial arch on Rajpath (Kartavya Path)","Delhi"],["Jaipur",26.9124,75.7873,"Dal baati churma","Teej","A pink 'palace of winds' with 953 windows","Rajasthan"],["Amritsar",31.634,74.8723,"Amritsari kulcha","Baisakhi","A gilded gurdwara in a sacred pool","Punjab"],["Varanasi",25.3176,82.9739,"Banarasi paan","Dev Deepawali","Ghats along the Ganga with evening aarti","Uttar Pradesh"],["Mysuru",12.2958,76.6394,"Mysore pak","A grand Dasara procession","An illuminated Indo-Saracenic palace","Karnataka"],["Madurai",9.9252,78.1198,"Jigarthanda","The Chithirai festival","A temple with towering colourful gopurams","Tamil Nadu"],["Kochi",9.9312,76.2673,"Appam and stew","The Kochi-Muziris Biennale","Chinese fishing nets at the harbour","Kerala"],["Tirupati",13.6288,79.4192,"A world-famous temple laddu","Brahmotsavam","A hill temple with crowds in the lakhs","Andhra Pradesh"],["Visakhapatnam",17.6868,83.2185,"Araku coffee and bamboo-cooked food from the nearby hills","Visakha Utsav","A submarine museum on the beach","Andhra Pradesh"],["Agra",27.1767,78.0081,"Petha","Taj Mahotsav","A white marble mausoleum by the Yamuna","Uttar Pradesh"],["Ahmedabad",23.0225,72.5714,"Dhokla","Uttarayan kite festival","Gandhi's ashram on the Sabarmati","Gujarat"],["Pune",18.5204,73.8567,"Misal pav","Ganeshotsav with dhol-tasha troupes","Shaniwar Wada fort","Maharashtra"],["Puri",19.8135,85.8312,"Khaja sweets","Rath Yatra","A 12th-century Jagannath temple by the sea","Odisha"],["Srinagar",34.0837,74.7973,"Kahwa tea","The tulip festival","Shikaras on Dal Lake","Jammu & Kashmir"],["Guwahati",26.1445,91.7362,"Pitha rice cakes","Bihu","Kamakhya temple on Nilachal hill","Assam"],["Udaipur",24.5854,73.7125,"Gatte ki sabzi","The Mewar festival","A palace on Lake Pichola","Rajasthan"],["Paris",48.8566,2.3522,"Croissants","Bastille Day","An iron lattice tower from 1889","France"],["Tokyo",35.6762,139.6503,"Sushi","Hanami (cherry blossoms)","The world's busiest scramble crossing","Japan"],["Rio de Janeiro",-22.9068,-43.1729,"Feijoada","The world's biggest Carnival","A giant statue with open arms on a mountain","Brazil"],["New York City",40.7128,-74.006,"Bagels","The Thanksgiving Day parade","A copper statue holding a torch","USA"],["London",51.5072,-.1276,"Fish and chips","Notting Hill Carnival","A clock tower beside Parliament","UK"],["Rome",41.9028,12.4964,"Carbonara","The Easter blessing","An ancient amphitheatre","Italy"],["Istanbul",41.0082,28.9784,"Baklava","The tulip festival","A domed church-turned-mosque from 537 AD","Türkiye"],["Bangkok",13.7563,100.5018,"Pad thai","Songkran water festival","A glittering Grand Palace","Thailand"],["Munich",48.1351,11.582,"Pretzels","Oktoberfest","A square with a dancing glockenspiel","Germany"],["Cairo",30.0444,31.2357,"Koshari","The Ramadan lanterns","Pyramids on the city's edge","Egypt"],["Sydney",-33.8688,151.2093,"Meat pies","New Year fireworks over the harbour","A sail-shaped opera house","Australia"],["Dubai",25.2048,55.2708,"Luqaimat","A month-long shopping festival","The world's tallest building","UAE"],["Mexico City",19.4326,-99.1332,"Tacos al pastor","Day of the Dead","A huge square called the Zócalo","Mexico"],["Barcelona",41.3874,2.1686,"Tapas","La Mercè","An unfinished Gaudí basilica","Spain"],["Beijing",39.9042,116.4074,"Peking duck","The Spring Festival","A walled imperial palace","China"]];
+// [country, lat, lng, zoom]: framed for the night-lights photo
+const NIGHT=[["India",22,79,4],["Egypt",27,31,5],["Japan",36,138,5],["South Korea",36.4,127.8,6],["Italy",42,12.5,5],["United Kingdom",54,-2.5,5],["France",46.5,2.5,5],["Spain",40,-3.7,5],["Nigeria",9,8,5],["Saudi Arabia",24,45,5],["Pakistan",30,70,5],["Bangladesh",23.7,90.3,6],["Sri Lanka",7.8,80.7,7],["Australia",-28,134,4],["Brazil",-14,-51,4],["Mexico",23,-102,5],["Türkiye",39,35,5],["Germany",51,10,5],["Netherlands",52.2,5.3,7],["United Arab Emirates",24.3,54.3,7],["Thailand",15,101,5],["Vietnam",16,106.5,5],["Indonesia",-7.3,110,6],["Philippines",12,122,5],["South Africa",-29,25,5],["Morocco",32,-6,5],["Iran",32.5,54,5],["Argentina",-36,-64,4],["United States",39,-98,4],["China",33,110,4],["Israel",31.4,35,7],["Chile",-33,-71,5],["Kenya",.2,37.9,6]];
+const NIGHT_T="https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default//GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg";
+// [city, lat, lng, where]
+const WX=[["Hyderabad",17.385,78.4867,"Telangana"],["Vijayawada",16.5062,80.648,"Andhra Pradesh"],["Visakhapatnam",17.6868,83.2185,"Andhra Pradesh"],["Tirupati",13.6288,79.4192,"Andhra Pradesh"],["Delhi",28.6139,77.209,"India"],["Mumbai",19.076,72.8777,"India"],["Chennai",13.0827,80.2707,"India"],["Kolkata",22.5726,88.3639,"India"],["Bengaluru",12.9716,77.5946,"India"],["Shimla",31.1048,77.1734,"Himachal Pradesh"],["Leh",34.1526,77.5771,"Ladakh"],["Jaisalmer",26.9157,70.9083,"Rajasthan"],["Srinagar",34.0837,74.7973,"Jammu & Kashmir"],["Darjeeling",27.041,88.2663,"West Bengal"],["Ooty",11.4102,76.695,"Tamil Nadu"],["London",51.5072,-.1276,"UK"],["New York",40.7128,-74.006,"USA"],["Dubai",25.2048,55.2708,"UAE"],["Singapore",1.3521,103.8198,"Singapore"],["Tokyo",35.6762,139.6503,"Japan"],["Moscow",55.7558,37.6173,"Russia"],["Sydney",-33.8688,151.2093,"Australia"],["Cairo",30.0444,31.2357,"Egypt"],["Reykjavík",64.1466,-21.9426,"Iceland"],["Dallas",32.7767,-96.797,"USA"],["Toronto",43.6532,-79.3832,"Canada"],["Paris",48.8566,2.3522,"France"],["Bangkok",13.7563,100.5018,"Thailand"],["Cape Town",-33.9249,18.4241,"South Africa"],["Rio de Janeiro",-22.9068,-43.1729,"Brazil"]];
+const WXC=c=>c==null?"":c===0?"☀️ clear":c<=3?"⛅ partly cloudy":c<=48?"🌫️ foggy":c<=67?"🌧️ rainy":c<=77?"❄️ snowy":c<=82?"🌦️ showers":"⛈️ stormy";
+function mlPeople(x){const s=new Set();(x.l||"").split(/\s*&\s*|,\s*/).forEach(p=>{p=p.trim();if(p)s.add(p)});if(x.d)s.add(x.d);if(x.m)s.add(x.m);return s}
+function mlShare(a,b){const A=mlPeople(a);return [...mlPeople(b)].filter(p=>A.has(p))}
+let BWG=null;function bwGraph(){if(BWG)return BWG;BWG={};BORD.forEach(([c,nb])=>{BWG[c]=BWG[c]||new Set();nb.forEach(n=>{BWG[c].add(n);(BWG[n]=BWG[n]||new Set()).add(c)})});return BWG}
+function bwPath(a,b){const G=bwGraph(),prev={[a]:null},q=[a];while(q.length){const x=q.shift();if(x===b)break;for(const n of G[x]||[])if(!(n in prev)){prev[n]=x;q.push(n)}}if(!(b in prev))return null;const p=[];for(let x=b;x!=null;x=prev[x])p.unshift(x);return p}
+function bwName(txt){const all=Object.keys(bwGraph());return all.find(n=>bMatch(txt,n))||null}
+function wxLoad(z){const tries=shuf(WX.map((x,i)=>i)).slice(0,4);const go=()=>{if(H.puz!==z||H.phase!=="clue")return;if(!tries.length){z.show={kind:"temp",type:"wx",fail:1};return publish()}
+ const [c,lat,lng,wh]=WX[tries.shift()];fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&timezone=auto`).then(r=>r.ok?r.json():null).then(j=>{
+  if(H.puz!==z)return;const tc=j&&j.current?j.current.temperature_2m:null;if(tc==null)return go();z.show={kind:"temp",type:"wx",city:c,wh,time:(j.current.time||"").slice(11,16)};z.ans={a:Math.round(tc*10)/10,cond:WXC(j.current.weather_code)};publish()}).catch(()=>go())};setTimeout(go,30)}
+function makeQ5(){const m=H.mode,rnd=a=>a[Math.floor(Math.random()*a.length)];
+ if(m==="mlink"){const films=M.filter(x=>mlPeople(x).size),idx={};films.forEach(f=>mlPeople(f).forEach(pp=>(idx[pp]=idx[pp]||[]).push(f)));const nb=f=>[...mlPeople(f)].flatMap(pp=>idx[pp]);
+  for(let t=0;t<300;t++){const A=rnd(films),xs=nb(A).filter(x=>x.t!==A.t);if(!xs.length)continue;const X=rnd(xs),bs=nb(X).filter(x=>x.t!==A.t&&x.t!==X.t);if(!bs.length)continue;const B=rnd(bs);
+   if(B.t===A.t||B.t===X.t||!mlShare(X,B).length||mlShare(A,B).length)continue;const valid=[...new Set(films.filter(f=>f.t!==A.t&&f.t!==B.t&&mlShare(A,f).length&&mlShare(f,B).length).map(f=>f.t))];
+   return{show:{kind:"mlink",type:"mlink",a:{t:A.t,y:A.y},b:{t:B.t,y:B.y}},valid,ans:{ex:valid.slice(0,6),eg:`${A.t} → ${mlShare(A,X).join(", ")} → ${X.t} → ${mlShare(X,B).join(", ")} → ${B.t}`}}}}
+ if(m==="clash"){const i=qPick("clash",CLASH.map((x,i)=>i)),[occ,films,w]=CLASH[i],opts=shuf(films.slice());return{show:{kind:"mc",type:"clash",occ,opts},ans:{k:opts.indexOf(films[w]),why:`${films[w]} was the bigger box-office hit of ${occ}`}}}
+ if(m==="remorig"){const pool=[...REMAKES.map(r=>[r[0],r[4]==="r"?`Remake of ${r[1]} (${r[2]}, ${r[3]})`:`Original! Later remade as ${r[1]} (${r[2]})`,r[4]==="r"]),...[...new Set(ORIGS)].map(t=>[t,"An original Telugu story",false])];
+  const i=qPick("remorig",pool.map((x,i)=>i)),[t,why,rem]=pool[i],opts=["🆕 Original","🔁 Remake"];return{show:{kind:"mc",type:"remorig",t,opts},ans:{k:rem?1:0,why}}}
+ if(m==="bwalk"){const G=bwGraph(),names=Object.keys(G).filter(n=>G[n].size);for(let t=0;t<200;t++){const a=rnd(names),b=rnd(names);if(a===b)continue;const p=bwPath(a,b);if(!p||p.length<3||p.length>5)continue;
+   const cc=x=>(CAPS.find(c=>c[0]===x)||[])[2]||"";return{show:{kind:"walk",type:"bwalk",a,b,n:p.length-2,ia:cc(a),ib:cc(b)},ans:{path:p}}}}
+ if(m==="night"){const i=qPick("night",NIGHT.map((x,i)=>i)),[c,lat,lng,zm]=NIGHT[i],opts=shuf([c,...shuf(NIGHT.filter(x=>x[0]!==c).map(x=>x[0])).slice(0,3)]);return{show:{kind:"mc",type:"night",lat,lng,zm,opts},ans:{k:opts.indexOf(c),why:`${c} at night, from NASA's satellites`}}}
+ if(m==="wx"){const z={show:{kind:"temp",type:"wx",wait:1},ans:{a:null}};wxLoad(z);return z}}
+function ensureGdet(){if(P.some(p=>p.r==="gdet"))return;GDET.forEach(([c,lat,lng,d,f,l,w])=>P.push({n:"🕵️ Mystery city",real:c,lat,lng,r:"gdet",e:"🕵️",w:`🍽️ Famous dish: ${d} · 🎉 Festival: ${f} · 🏛️ Landmark: ${l}`,loc:`${c}, ${w}`}))}
+
 function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:QZ(H.mode)?qShow(z):H.mode==="chain"?chainShow(z):H.mode==="wbomb"?bombShow(z):H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
   :H.mode==="price"?{q:PR[z.i].q,u:PR[z.i].u,e:PR[z.i].e}
@@ -3514,7 +3585,7 @@ function publish(){if(!H)return;ls.set("tgn_host_"+H.code,H);if(isBoard(H.mode))
 function publishGeo(){const g=H.cur>=0?P[H.cur]:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const s={v:2,phase:H.phase,mode:H.mode,round:H.round,total:H.total,players,show:g?{n:g.n,e:g.e,w:g.w,ab:g.ab||null}:null,locked:H.locked,actor:null,
   left:H.phase==="clue"&&H.endAt&&!H.locked?Math.max(0,Math.round((H.endAt-Date.now())/1000)):null,guessed:Object.keys(H.guesses),
-  answers:H.phase==="reveal"?H.geoRes||[]:null,answer:H.phase==="reveal"&&g?{n:g.n,loc:g.loc,lat:g.lat,lng:g.lng}:null,lastAward:H.lastAward};
+  answers:H.phase==="reveal"?H.geoRes||[]:null,answer:H.phase==="reveal"&&g?{n:g.real||g.n,loc:g.loc,lat:g.lat,lng:g.lng}:null,lastAward:H.lastAward};
  pub("/s",s,true);onState(s)}
 setInterval(()=>{if(H&&H.phase==="clue"&&H.endAt&&!H.locked&&Date.now()>=H.endAt){H.locked=true;beep(220,.5);publish()}},500);
 function startGame(){{const pk=packsFor(H.mode);if(!havePacks(pk)){app.innerHTML=LOADING;loadPacks(pk).then(startGame).catch(()=>{alert("Couldn't load this game. Check your internet and try again.");publish()});return}}if(isBoard(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(isGeo(H.mode))return startGeo();if(AUTO(H.mode)){H.total=H.films;H.round=0;H.lastAward=null;for(const id in H.players)H.players[id].score=0;return nextFilm()}if(SETS[H.mode])return startSet();const[,a,b]=ERAS[H.era];
@@ -3532,7 +3603,7 @@ function startSet(){const arr=SRC(),[,a,b]=ERAS[H.era],uk="tgn_used_"+H.mode;
 function mixDeck(idx,arr){arr=arr||M;const B={};idx.forEach(i=>{const y=arr[i].y,k=y<1990?0:y<2000?1:y<2010?2:y<2018?3:4;(B[k]=B[k]||[]).push(i)});
  const bs=shuf(Object.values(B).map(shuf));const out=[];while(bs.some(b=>b.length))shuf(bs).forEach(b=>{if(b.length)out.push(b.pop())});
  return out.reverse()}
-function startGeo(){const g=MODES[H.mode].g;if(g==="route")ensureRoutes();if(g==="mtn")ensureMtns();const pool=P.map((p,i)=>i).filter(i=>g==="mix"?P[i].r!=="food"&&P[i].r!=="route"&&P[i].r!=="mtn":g==="in"?(P[i].r==="in"||P[i].r==="te"):P[i].r===g);
+function startGeo(){const g=MODES[H.mode].g;if(g==="route")ensureRoutes();if(g==="mtn")ensureMtns();if(g==="gdet")ensureGdet();const pool=P.map((p,i)=>i).filter(i=>g==="mix"?P[i].r!=="food"&&P[i].r!=="route"&&P[i].r!=="mtn"&&P[i].r!=="gdet":g==="in"?(P[i].r==="in"||P[i].r==="te"):P[i].r===g);
  let used=new Set(ls.get("tgn_used_geo",[]));let fresh=pool.filter(i=>!used.has(P[i].n));if(fresh.length<H.films){used=new Set();fresh=pool;ls.set("tgn_used_geo",[])}
  H.deck=shuf(fresh);H.total=Math.min(H.films,fresh.length);H.round=0;H.lastAward=null;H.geoRes=null;
  for(const id in H.players)H.players[id].score=0;nextFilm()}
