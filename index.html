@@ -2044,6 +2044,13 @@ const MODES={
  chain:{n:"Word Chain: Films",s:"Take turns naming Telugu films. Each must start with the last letter of the previous one. 20 seconds per turn. Run out and you're out!",tm:0,p:1},
  wbomb:{n:"Word Bomb",s:"A letter chunk like “ING” appears. Type an English word containing it, then the bomb passes on. It explodes at a random moment. 2 lives each!",tm:0,p:1},
  cdl:{n:"Countdown Letters",s:"Nine random letters. Make the longest English word you can before time runs out. 9 letters +6, 8 +5, 7 +4…",tm:40,p:1},
+ sab:{n:"Saboteur Safe",s:"Spy game for 3+. Everyone gets secret clues to a safe code, but one player is a saboteur with fake clues. Crack the code and catch the saboteur.",tm:180,z:1},
+ bc:{n:"Code Breaker",s:"Crack a secret 4-digit code. Each guess shows 🟢 right spot and 🟡 wrong spot. Fewer guesses, more points.",tm:180,z:1},
+ lock:{n:"Crack the Lock",s:"The classic padlock riddle: a few clues like “682: one number correct and well placed”. Only one code fits them all.",tm:120,z:1},
+ dagent:{n:"Double Agents",s:"Honest agents always tell the truth, double agents always lie. Read what each one says and work out who's lying.",tm:75,z:1},
+ m24:{n:"Make 24",s:"Four numbers. Use + − × ÷ and brackets to make exactly 24. Your sum is checked before it's sent.",tm:90,z:1},
+ cipher:{n:"Cipher Crack",s:"A secret word in code: Caesar shifts, mirror alphabet, phone keypad taps, numbers… The method is given. Decode it!",tm:60,z:1},
+ surv:{n:"Surveillance",s:"Memorise a grid of 12 objects in 8 seconds. Then spot what disappeared or what got swapped.",tm:30,z:1},
  rules:{n:"Secret Rules",s:"Everyone answers a fun question, but one player must secretly follow a hidden rule (mention a colour, include a number…). Vote out the rule-follower!",tm:0,p:1},
  who:{n:"Who Am I?",s:"One player secretly becomes a famous person. Everyone else has 15 yes/no questions to work out who!",tm:0,p:1},
  price:{n:"Guess the Price",s:"Petrol in 1990, gold, the first Maruti, Chandrayaan… closest guess wins! 45 seconds.",tm:45,p:1},
@@ -2179,8 +2186,8 @@ function onState(s){const newRound=s.round!==lastRound;
 
 // ---------- shared render ----------
 let pGame=null;
-const famOf=m=>isGeo(m)||isMp(m)?"geo":isParty(m)?"party":isBoard(m)?"board":"movie";
-function lobbyBrowse(v){const hg=famOf(v.mode),g=pGame||hg,T={movie:["🎬 Movies","Guess the Telugu film"],geo:["🌍 Maps","GeoGuesser, Flags, Map Shapes & more"],party:["🎲 Party","Who Am I, Undercover & more"],board:["🎯 Board","ColdTrace, Business, Uno, Blockade & more"]};
+const famOf=m=>MODES[m]&&MODES[m].z?"brain":isGeo(m)||isMp(m)?"geo":isParty(m)?"party":isBoard(m)?"board":"movie";
+function lobbyBrowse(v){const hg=famOf(v.mode),g=pGame||hg,T={movie:["🎬 Movies","Guess the Telugu film"],geo:["🌍 Maps","GeoGuesser, Flags, Map Shapes & more"],party:["🎲 Party","Who Am I, Undercover & more"],board:["🎯 Board","ColdTrace, Business, Uno, Blockade & more"],brain:["🧠 Brain & Spy","Saboteur Safe, Code Breaker, Double Agents & more"]};
  const hm=MODES[v.mode];
  return `<div class="hostpick"><small>The host has picked</small><b>${T[hg][0].split(" ")[0]} ${esc(hm?hm.n:"")}</b>${hm?`<span>${esc(hm.s)}</span>`:""}</div>
  <label class="l">All games on the site · browse while you wait</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)">${Object.entries(T).map(([k,x])=>`<button class="chip" data-pg="${k}" aria-pressed="${g===k}"><b>${x[0]}${k===hg?" ✓":""}</b><span>${x[1]}</span></button>`).join("")}</div>
@@ -2378,7 +2385,7 @@ let WSH=null;
 let USH=null;
 let ISH=null;
 // ===== Map quizzes, Distance Duel, Which Came First, Common Link =====
-const QZ=m=>["oddcity","tagline","songsit","budget","cdl","mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
+const QZ=m=>["dagent","m24","cipher","surv","lock","bc","sab","oddcity","tagline","songsit","budget","cdl","mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
 const isMp=m=>!!(MODES[m]&&MODES[m].mp);
 const UCM=m=>m==="undercover"||m==="spy"||m==="rules";
 const flagURL=id=>`https://flagcdn.com/w320/${id}.png`;
@@ -2392,7 +2399,7 @@ let WPOOL=[],WSHP=[],ISHP=[],USHP=[];
 const LINK_STOP=["reddy","kumar","prasad","naidu","babu","sharma","krishna","rao","raju","varma","sri","shri","devi"];
 function linkOK(g,name){if(!g)return false;if(check(g,name)==="yes")return true;const n=x=>String(x).toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
  const toks=n(name).split(" ").filter(w=>w.length>=4&&!LINK_STOP.includes(w)),gs=n(g).split(" ");return toks.some(w=>gs.some(x=>x===w||(x.length>=5&&score(x,w)>=.8)))}
-function makeQ(){const m=H.mode;{const q6=makeQ6();if(q6)return q6}{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
+function makeQ(){const m=H.mode;{const q7=makeQ7();if(q7)return q7}{const q6=makeQ6();if(q6)return q6}{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
  if(m==="flag"||m==="shape"||m==="stshape"||m==="usshape"){const arr=m==="stshape"?ISH:m==="usshape"?USH:WSH,pool=m==="flag"?WPOOL:m==="shape"?WSHP:m==="usshape"?USHP:ISHP,i=qPick(m,pool),wr=qNear(arr,i,pool,3),opts=shuf([i,...wr]);
   return{show:{kind:"mc",type:m,id:arr[i].id,i,opts:opts.map(j=>arr[j].n)},ans:{k:opts.indexOf(i),why:m==="flag"?"":""}}}
  if(m==="hilo"){for(let t=0;t<50;t++){const a=M[Math.floor(Math.random()*M.length)],b=M[Math.floor(Math.random()*M.length)];if(!a||!b||a.t===b.t||Math.abs(a.y-b.y)<2||Math.abs(a.y-b.y)>15)continue;
@@ -2411,7 +2418,14 @@ function makeQ(){const m=H.mode;{const q6=makeQ6();if(q6)return q6}{const q5=mak
 function qShow(z){return z.show.type==="conn"?connShow(z):z.show.type==="lzoom"||z.show.type==="blurlm"?{...z.show,lv:H.phase==="reveal"?5:z.lv}:z.show.type==="link"?{...z.show,films:H.phase==="reveal"?z.films:z.films.slice(0,z.lv)}:z.show}
 function qAllIn(){const ids=H.order.filter(i=>H.players[i]);return ids.length&&ids.every(i=>H.guesses[i])}
 function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connInput(id,v);
- if(k==="mc"){const x=+v;if(!(x>=0&&x<z.show.opts.length)||H.guesses[id])return;H.guesses[id]={k:x,at:Date.now(),lv:z.lv||1}}
+ if(k==="mc"){if(z.show.wait)return;const x=+v;if(!(x>=0&&x<z.show.opts.length)||H.guesses[id])return;H.guesses[id]={k:x,at:Date.now(),lv:z.lv||1}}
+ else if(k==="code"){if(typeof v!=="string")return;const c=v.replace(/\D/g,"");if(c.length!==z.show.L)return;H.guesses[id]={c}}
+ else if(k==="ci"){if(typeof v!=="string")return;const w=v.toUpperCase().replace(/[^A-Z]/g,"");if(!w)return;H.guesses[id]={w:w.slice(0,20)}}
+ else if(k==="m24"){if(v==="__pass")H.guesses[id]={pass:1};else{if(typeof v!=="string")return;const r=m24Eval(v.slice(0,80),z.show.nums);if(r.err||r.v[0]!==z.show.T*r.v[1])return;H.guesses[id]={e:v.slice(0,80)}}}
+ else if(k==="sab"){if(!v||typeof v!=="object")return;const c=String(v.c||"").replace(/\D/g,"");if(c.length!==3||(z.show.spy&&!H.players[v.s]))return;H.guesses[id]={c,s:z.show.spy?v.s:null}}
+ else if(k==="bc"){if(!v||typeof v!=="object")return;const g=String(v.g||"");if(!/^\d{4}$/.test(g)||new Set(g).size!==4)return;const cur=H.guesses[id]||{h:[],done:0};if(cur.done||+v.n!==cur.h.length)return;
+  const f=lkFb(z.code,g);cur.h.push([g,f[0],f[1]]);if(f[0]===4||cur.h.length>=10)cur.done=1;H.guesses[id]=cur;z.show.prog[id]=[cur.h.length,f[0]===4?1:cur.done?2:0];qzSec(id,{bc:cur.h});
+  if(H.order.filter(i=>H.players[i]).every(i=>H.guesses[i]&&H.guesses[i].done))setTimeout(()=>{if(H.puz===z&&H.phase==="clue")revealAuto()},400)}
  else if(k==="sv"){if(z.stage==="vote"){const x=v&&typeof v==="object"?+v.vote:NaN;if(!(x>=0&&x<z.ents.length)||z.ents[x].id===id)return;H.guesses[id]={vote:x}}
   else if(z.show.type==="budget"){if(!v||typeof v!=="object"||!Array.isArray(v.p)||v.p.length!==4)return;const pp=v.p.map(Number);if(pp.some((x,j)=>!(Number.isInteger(x)&&x>=0&&x<BB[BB_K[j]].length))||bbCost(pp)>BB_CAP)return;H.guesses[id]={p:pp,t:String(v.t||"").trim().slice(0,40)}}
   else{if(typeof v!=="string"||!v.trim())return;H.guesses[id]={text:v.trim().slice(0,70)}}}
@@ -2423,12 +2437,18 @@ function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connI
  else if(k==="list"){if(!Array.isArray(v))return;H.guesses[id]={list:v.map(s=>String(s).slice(0,40)).slice(0,25)}}
  else if(k==="num"){const x=Number(v);if(!isFinite(x)||x<0)return;H.guesses[id]={x}}
  else{if(typeof v!=="string"||!v.trim())return;H.guesses[id]={text:v.trim().slice(0,60),lv:z.lv,at:Date.now()}}
- if(!["text","list","mlink","walk","cdl"].includes(k)&&qAllIn())return revealAuto();return publish()}
+ if(!["text","list","mlink","walk","cdl","bc"].includes(k)&&qAllIn())return revealAuto();return publish()}
 function revealQ(){const z=H.puz,ids=H.order.filter(id=>H.players[id]),k=z.show.kind;let res;
  if(k==="mc"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.k===z.ans.k)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.k===z.ans.k,p=ok?((z.show.type==="lzoom"||z.show.type==="blurlm")?Math.max(1,6-(g.lv||1)):2):0;return{id,name:H.players[id].name,pts:p,det:!g?"no answer":ok?(z.show.type==="lzoom"?`correct at zoom level ${g.lv||1}`:z.show.type==="blurlm"?`correct at blur level ${g.lv||1}`:"correct"):"picked "+z.show.opts[g.k]}})}
  else if(k==="conn"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.solved.length===4)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],n=g?g.solved.length:0,b=0;return{id,name:H.players[id].name,pts:n*2+b,det:g?`${n}/4 groups · ${g.mist} mistake${g.mist===1?"":"s"}${b?" · first to finish!":""}`:"no answer"}})}
+ else if(k==="code"||k==="ci"){res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&(k==="code"?g.c===z.ans.code:g.w===z.ans.w);return{id,name:H.players[id].name,pts:ok?2:0,det:!g?"no answer":(k==="code"?g.c:g.w)+(ok?" ✓":" ✗")}})}
+ else if(k==="m24"){res=ids.map(id=>{const g=H.guesses[id];return{id,name:H.players[id].name,pts:g&&g.e?2:0,det:!g?"no answer":g.pass?"passed":`${g.e} = ${z.show.T} ✓`}})}
+ else if(k==="bc"){res=ids.map(id=>{const g=H.guesses[id],n=g?g.h.length:0,ok=g&&g.h.length&&g.h[n-1][1]===4;return{id,name:H.players[id].name,pts:ok?(n<=5?5:n===6?4:n===7?3:n===8?2:1):0,det:!g?"no guesses":ok?`cracked it in ${n} guess${n===1?"":"es"}`:`not cracked (${n} guess${n===1?"":"es"})`}})}
+ else if(k==="sab"){const sab=z.sab,ag=ids.filter(i=>i!==sab),wrong=ag.filter(i=>!H.guesses[i]||H.guesses[i].c!==z.ans.code).length,caught=ag.filter(i=>H.guesses[i]&&H.guesses[i].s===sab).length,hidden=sab&&caught*2<ag.length;
+  res=ids.map(id=>{const g=H.guesses[id];if(id===sab){const p=wrong+(hidden?2:0);return{id,name:H.players[id].name,pts:p,det:`🧨 saboteur · fooled ${wrong} on the code${hidden?" · stayed hidden!":" · caught"}`}}
+   const okC=!!g&&g.c===z.ans.code,okS=!!sab&&!!g&&g.s===sab;return{id,name:H.players[id].name,pts:(okC?2:0)+(okS?2:0),det:!g?"no answer":`code ${g.c} ${okC?"✓":"✗"}${sab?` · voted ${(H.players[g.s]||{}).name||"?"} ${okS?"✓":"✗"}`:""}`}})}
  else if(k==="sv"){const vt=z.stage==="vote",ents=z.ents||Object.entries(H.guesses).filter(([id])=>H.players[id]).map(([id,g])=>({id,...g})),cnt={};
   if(vt)Object.values(H.guesses).forEach(g=>cnt[g.vote]=(cnt[g.vote]||0)+1);const top=Math.max(0,...ents.map((e,j)=>cnt[j]||0));
   z.ans={voted:vt,ents:ents.map((e,j)=>({name:(H.players[e.id]||{}).name||"?",txt:svText(z.show.type,e),v:cnt[j]||0})).sort((x,y)=>y.v-x.v)};
@@ -2469,6 +2489,15 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  else if(sh.type==="dist"){const c=x=>`<div class="dc"><span>${esc(x.e)}</span><b>${esc(x.n)}</b><small>${esc(x.loc)}</small></div>`;body=`<div class="dq">${c(sh.a)}<div class="dx">↔<small>? km</small></div>${c(sh.b)}</div><p class="hint">How far apart are they, in a straight line? Closest guess wins.</p>`}
  else if(sh.type==="link")body=`<p class="hint">What links these films? It's a <b>director</b>, a <b>hero</b> or a <b>music director</b>. A new film appears every few seconds, and fewer films means more points (+5, +4, +3, +2).</p><ol class="lk4">${[0,1,2,3].map(k=>{const f=(sh.films||[])[k];return `<li class="${f?"on":""}">${f?`<b>${esc(f.t)}</b> <small>${f.y}</small>`:"🔒 coming up…"}</li>`}).join("")}</ol>`;
  const BIG=(s,sz)=>`<div class="big" style="font-size:${sz||"clamp(22px,6vw,30px)"};margin:8px 0">${s}</div>`,FL=sh.id?`<div class="flagq sm"><img src="${flagURL(sh.id)}" alt="" onerror="this.remove()"></div>`:"";
+ const BZT=x=>BIG(x,"clamp(21px,5.8vw,28px)"),TILE=c=>`<span style="min-width:44px;height:52px;padding:0 6px;display:inline-grid;place-items:center;background:#1c3faa;color:#fff;font:800 26px system-ui,sans-serif;border-radius:9px;box-shadow:0 3px 0 #0b2470">${c}</span>`,ZS=zSec(v);
+ if(sh.type==="dagent")body=BZT("🕵️ Who are the double agents?")+`<p class="hint">Honest agents always tell the truth. Double agents always lie.</p><div style="text-align:left;max-width:560px;margin:8px auto">${sh.st.map(([n,s])=>`<div style="background:#0000000d;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:17px"><b>${esc(n)}</b>: “${esc(s)}”</div>`).join("")}</div>`;
+ if(sh.type==="m24")body=BZT("🧮 Make "+sh.T)+`<div style="display:flex;gap:8px;justify-content:center;margin:12px 0">${sh.nums.map(TILE).join("")}</div><p class="hint">${a?"":"Use all four numbers exactly once, with + − × ÷ and brackets. +2 if you make it."}</p>`;
+ if(sh.type==="cipher")body=BZT("🔐 Crack the code")+`<div style="font:800 clamp(20px,6vw,30px) ui-monospace,Menlo,monospace;letter-spacing:2px;margin:12px 0;word-break:break-word">${esc(sh.enc)}</div><p class="hint">🗝️ ${esc(sh.how)} (${sh.len} letters)</p>`;
+ if(sh.type==="surv"){const G=g=>`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:320px;margin:10px auto">${g.map(e=>`<span style="aspect-ratio:1;display:grid;place-items:center;font-size:34px;background:#0000000f;border-radius:10px">${e||"❔"}</span>`).join("")}</div>`;
+  body=sh.wait?BZT("👀 Memorise this!")+G(sh.look)+`<p class="hint">It disappears in a few seconds…</p>`:sh.mode==="gone"?BZT("🫥 Which one disappeared?")+G(sh.grid):BZT("🔁 One item was swapped. Tap the new one!")+`<p class="hint">Same spots as before.</p>`}
+ if(sh.type==="lock")body=BZT("🔒 Crack the lock")+`<div style="text-align:left;max-width:560px;margin:8px auto">${sh.clues.map(c=>`<div style="background:#0000000d;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:17px;font-variant-numeric:tabular-nums">🔢 ${esc(c)}</div>`).join("")}</div><p class="hint">The code has ${sh.L} different digits. Only one code fits every clue.</p>`;
+ if(sh.type==="bc")body=BZT("🔢 Code Breaker")+`<p class="hint">Crack the secret 4-digit code (all digits different). After each guess you see 🟢 right digit in the right spot, 🟡 right digit in the wrong spot. 10 guesses. Fewer guesses, more points: 5 or fewer +5 … 10 +1.</p><ul class="plist">${v.players.map(p=>{const g=(sh.prog||{})[p.id];return `<li><span>${esc(p.name)}</span><span>${!g?"thinking…":g[1]===1?`✅ cracked in ${g[0]}`:g[1]===2?"❌ out of guesses":`${g[0]} guess${g[0]===1?"":"es"}`}</span></li>`}).join("")}</ul>`;
+ if(sh.type==="sab"){const r=ZS&&ZS.sab;body=BZT("🧨 Saboteur Safe")+`<p class="hint">${sh.spy?"Everyone has secret clues to a 3-digit safe code. Read yours out loud. One of you is a <b>saboteur</b> who knows the code and has <b>fake clues</b>. Agents: crack the code and vote out the saboteur (+2 each). Saboteur: +1 for every agent who gets the code wrong, +2 if you're not caught.":"Each of you holds half the clues to a 3-digit safe code. Read yours out loud and crack it together. +2 for the right code."}</p>`+(!a&&r?`<div style="text-align:left;max-width:560px;margin:10px auto;padding:12px;border-radius:12px;background:${r.role==="spy"?"#e0313122":"#1c3faa1a"};border:2px dashed ${r.role==="spy"?"#e03131":"#1c3faa"}"><b>${r.role==="spy"?`🧨 You're the SABOTEUR. The real code is ${esc(r.code)}. Read these fake clues out as if they were real:`:"🕵️ You're an agent. Your clues (only you can see them):"}</b>${r.cl.map(c=>`<div style="margin:6px 0;font-size:17px">🔢 ${esc(c)}</div>`).join("")}</div>`:!a?`<p class="hint">Getting your secret clues…</p>`:"")}
  if(sh.type==="oddcity")body=BIG("🏙️ Which city is the odd one out?","clamp(21px,5.8vw,28px)")+`<div class="spyl" style="justify-content:center">${sh.opts.map(x=>`<span style="font-size:17px">📍 ${esc(x)}</span>`).join("")}</div><p class="hint">${a?"":"Three of these share something. Spot the one that doesn't."}</p>`;
  if(sh.type==="tagline")body=BIG("🎬 Which film is this?","clamp(21px,5.8vw,28px)")+`<p class="setup">“${esc(sh.line)}”</p>`;
  if(sh.type==="songsit"||sh.type==="budget")body=BIG(sh.type==="songsit"?"🎵 "+esc(sh.q):"💰 ₹200 crore film: "+esc(sh.q),"clamp(21px,5.8vw,28px)")+(sh.stage==="vote"&&!a?`<ol style="text-align:left;margin:10px auto;max-width:560px;padding-left:24px;line-height:1.7">${sh.ents.map(e=>`<li>${esc(e)}</li>`).join("")}</ol><p class="hint">🗳️ Vote for your favourite. You can't vote for your own.</p>`:a?"":`<p class="hint">${sh.type==="songsit"?"Name a Telugu song (and its film) that fits this moment.":"Cast a hero, heroine, director and music director without going over budget. Fun fees, not real ones!"} Then everyone votes: +2 per vote, +1 for the crowd favourite.</p>`);
@@ -2495,6 +2524,11 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  if(sh.type==="lzoom"||sh.type==="river")body=`<div id="qmh"></div><p class="hint">${sh.type==="lzoom"?(a?"":`Which famous place is this? It zooms out every 6 seconds. Answer early for more points (+5 → +1). Zoom ${sh.lv||1}/5`):"Which river is drawn in blue?"}</p>`;
  if(a){if(sh.kind==="mc")body+=`<div class="ans">✅ ${esc(sh.opts[a.k])}${a.why?`<small>${esc(a.why)}</small>`:""}</div>`;
   else if(sh.kind==="year")body+=`<div class="ans">📅 ${a.a}</div>`;
+  else if(sh.kind==="code")body+=`<div class="ans">🔓 ${esc(a.code)}</div>`;
+  else if(sh.kind==="ci")body+=`<div class="ans">🔓 ${esc(a.w)}</div>`;
+  else if(sh.kind==="m24")body+=`<div class="ans">🧮 ${esc(a.sol)} = ${sh.T}<small>One way to do it</small></div>`;
+  else if(sh.kind==="bc")body+=`<div class="ans">🔓 ${esc(a.code)}</div>`;
+  else if(sh.kind==="sab")body+=`<div class="ans">🔓 ${esc(a.code)}${a.sabName?`<small>🧨 The saboteur was ${esc(a.sabName)}</small>`:""}</div><div style="text-align:left;max-width:560px;margin:8px auto;font-size:15px">${a.sabName?`<p><b>${esc(a.sabName)}'s fake clues:</b><br>${a.fakes.map(esc).join("<br>")}</p>`:""}${a.hands.map(h=>`<p><b>${esc(h.name)}'s real clues:</b><br>${h.cl.map(esc).join("<br>")}</p>`).join("")}</div>`;
   else if(sh.kind==="sv")body+=a.ents&&a.ents.length?`<div class="ans" style="text-align:left;font-size:17px">${a.ents.map((e,k)=>`<div style="margin:5px 0">${k===0&&e.v>0?"🏆":"•"} <b>${esc(e.name)}</b>: ${esc(e.txt)}${a.voted?` <span style="opacity:.7">· ${e.v} vote${e.v===1?"":"s"}</span>`:""}</div>`).join("")}</div>`:`<div class="ans">No entries this round</div>`;
   else if(sh.kind==="cdl")body+=`<div class="ans">🔤 ${a.n?esc(a.best.map(w=>w.toUpperCase()).join(", ")):"—"}<small>${a.n?`Longest possible: ${a.n} letters`:"Couldn't check the dictionary"}</small></div>`;
   else if(sh.kind==="mlink")body+=`<div class="ans">🔗 ${a.ex.length?esc(a.ex.slice(0,3).join(", ")):"…"}<small>${esc(a.eg)}${a.ex.length>3?` · and ${a.ex.length-3} more`:""}</small></div>`;
@@ -2507,16 +2541,38 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
   body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">${r.pts<0?r.pts:"+"+r.pts}</span></li>`).join("")}</ol>`}
  else body+=`${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
  app.onclick=null;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="sv"?(sh.stage==="vote"?"Voting":"+2 per vote"):sh.kind==="cdl"?"Longest word":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"+2 if valid":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"+2 if correct":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2 if correct":"Up to 5"}</span></div>${body}</section>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="bc"?"Fewer guesses, more points":sh.kind==="sab"?(sh.spy?"Find the saboteur":"Team up"):sh.kind==="code"||sh.kind==="ci"||sh.kind==="m24"?"+2 if correct":sh.kind==="sv"?(sh.stage==="vote"?"Voting":"+2 per vote"):sh.kind==="cdl"?"Longest word":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"+2 if valid":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"+2 if correct":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2 if correct":"Up to 5"}</span></div>${body}</section>`;
  if(sh.type==="lzoom")qMapMount($('qmh'),"lz"+v.round+":"+(a?"r":sh.lv),(map,ly)=>{const T=TILES.Satellite;L.tileLayer(T.u,T.o).addTo(ly);map.setView([sh.lat,sh.lng],a?12:LZ[(sh.lv||1)-1],{animate:false});qMapLock(!a);if(a)L.marker([sh.lat,sh.lng],{icon:pinIcon("⭐")}).addTo(ly).bindTooltip(sh.opts[a.k],{permanent:true,direction:"top",offset:[0,-24],className:"tt"})});
  if(sh.type==="night")qMapMount($('qmh'),"nl"+v.round+":"+(a?"r":"c"),(map,ly)=>{L.tileLayer(NIGHT_T,{maxNativeZoom:8,maxZoom:10,attribution:"NASA Earth Observatory / GIBS"}).addTo(ly);map.setView([sh.lat,sh.lng],sh.zm,{animate:false});qMapLock(!a)});
  if(sh.type==="river")qMapMount($('qmh'),"rv"+v.round+":"+(a?"r":"c"),(map,ly)=>{const r=RIVERS[sh.ri],T=TILES.Terrain;L.tileLayer(T.u,T.o).addTo(ly);qMapLock(false);const pl=L.polyline(r.s,{color:"#1c7ed6",weight:5,opacity:.95}).addTo(ly);map.fitBounds(pl.getBounds(),{padding:[24,24],animate:false});if(a)pl.bindTooltip(r.n,{permanent:true,direction:"center",className:"tt"})});
  tickT();hostPanel()}
 let qSel=-1,qKey="",qText="",qSent="";
 let qLst=[];
-let svMine=null,bbSel=[-1,-1,-1,-1],bbT="",bbKey="";
-function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[]}
+let bcPend=-1,sbVote=null,svMine=null,bbSel=[-1,-1,-1,-1],bbT="",bbKey="";
+function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[];bcPend=-1;sbVote=null}
  if(sh.kind==="conn")return connBox(v,box);
+ if(sh.kind==="code"||sh.kind==="ci"||sh.kind==="m24"){const id0=sh.kind==="code"?"cdIn2":sh.kind==="ci"?"ciIn":"m4In",el0=box.querySelector('#'+id0),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id===id0;
+  if(sh.kind==="m24"&&qSent){box.innerHTML=`<h2>${qSent==="__pass"?"You passed":"Made it ✓"}</h2><p class="mine">${qSent==="__pass"?"Waiting for the others…":esc(qSent)+" = "+sh.T}</p>`;return}
+  box.innerHTML=`<h2>${sh.kind==="code"?"The code is…":sh.kind==="ci"?"The word is…":"Your sum"}</h2><div class="row"><input type="text" id="${id0}" ${sh.kind==="code"?`inputmode="numeric" maxlength="${sh.L}" placeholder="${"0".repeat(sh.L).replace(/0/g,"#")}"`:sh.kind==="ci"?'maxlength="20" autocapitalize="characters" placeholder="Decoded word"':'maxlength="80" placeholder="e.g. (8 - 2) × 4"'} autocomplete="off" spellcheck="false"><button class="btn ok" id="qGo">${qSent&&sh.kind!=="m24"?"Change":"Send"}</button></div>${sh.kind==="m24"?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${["+","−","×","÷","(",")"].map(o=>`<button class="chip" data-op="${o}" style="min-width:44px;font-size:20px">${o}</button>`).join("")}<button class="chip" id="m4Pass">Pass</button></div>`:""}<p class="mine" id="qMsg">${qSent?`Sent: ${esc(qSent)} ✓ You can change it.`:sh.kind==="code"?`${sh.L} different digits.`:sh.kind==="ci"?"Letters only.":"I'll check it before sending."}</p>`;
+  const el=box.querySelector('#'+id0),msg=box.querySelector('#qMsg');el.value=cur;if(fo)el.focus();
+  box.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{el.value+=({"−":"-"})[b.dataset.op]||b.dataset.op;el.focus()});
+  const ps=box.querySelector('#m4Pass');if(ps)ps.onclick=()=>{qSent="__pass";sendAuto("__pass");qInput(V,box)};
+  const go=()=>{let x=el.value.trim();if(!x)return;if(sh.kind==="code"){x=x.replace(/\D/g,"");if(x.length!==sh.L||new Set(x).size!==sh.L){msg.textContent=`Type ${sh.L} different digits.`;return}}
+   else if(sh.kind==="ci"){x=x.toUpperCase().replace(/[^A-Z]/g,"");if(!x)return}
+   else{const r=m24Eval(x,sh.nums);if(r.err){msg.textContent=r.err;return}if(r.v[0]!==sh.T*r.v[1]){msg.textContent=`That makes ${r.v[1]===1?r.v[0]:r.v[0]+"/"+r.v[1]}, not ${sh.T}. Keep trying!`;return}}
+   qSent=x;sendAuto(x);el.value="";qInput(V,box)};
+  box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
+ if(sh.kind==="bc"){const S=zSec(v),h=(S&&S.bc)||[],done=h.length&&(h[h.length-1][1]===4||h.length>=10);if(bcPend>=0&&h.length>bcPend)bcPend=-1;
+  const el0=box.querySelector('#bcIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="bcIn";
+  box.innerHTML=`<h2>${done?(h[h.length-1][1]===4?`✅ Cracked in ${h.length}!`:"❌ Out of guesses"):`Guess ${h.length+1} of 10`}</h2>${h.length?`<div style="font:700 19px ui-monospace,Menlo,monospace;margin:6px 0">${h.map(([g,b,c],k)=>`<div style="display:flex;justify-content:space-between;max-width:280px;margin:3px auto;padding:4px 10px;background:#0000000d;border-radius:8px"><span>${k+1}. ${g}</span><span>${"🟢".repeat(b)}${"🟡".repeat(c)}${!b&&!c?"⚫ none":""}</span></div>`).join("")}</div>`:""}${done?`<p class="mine">Waiting for the others…</p>`:`<div class="row"><input type="text" id="bcIn" inputmode="numeric" maxlength="4" placeholder="4 different digits" autocomplete="off"><button class="btn ok" id="qGo" ${bcPend>=0?"disabled":""}>${bcPend>=0?"Checking…":"Guess"}</button></div><p class="mine" id="qMsg">🟢 right spot · 🟡 wrong spot</p>`}`;
+  if(done)return;const el=box.querySelector('#bcIn'),msg=box.querySelector('#qMsg');el.value=cur;if(fo)el.focus();
+  const go=()=>{if(bcPend>=0)return;const x=el.value.replace(/\D/g,"");if(x.length!==4||new Set(x).size!==4){msg.textContent="Type 4 different digits.";return}bcPend=h.length;sendAuto({g:x,n:h.length});el.value="";qInput(V,box);setTimeout(()=>{if(bcPend>=0){bcPend=-1;qInput(V,box)}},6000)};
+  box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
+ if(sh.kind==="sab"){const el0=box.querySelector('#sbIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="sbIn";
+  box.innerHTML=`<h2>${qSent?"Locked in ✓":"Your answer"}</h2><label class="l">Safe code</label><input type="text" id="sbIn" inputmode="numeric" maxlength="3" placeholder="3 digits" autocomplete="off" style="width:100%;box-sizing:border-box">${sh.spy?`<label class="l">Who is the saboteur?</label><div class="qopts">${v.players.filter(p=>p.id!==me.id).map(p=>`<button class="qo${sbVote===p.id?" on":""}" data-sv="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>`:""}<button class="btn ok" id="qGo" style="width:100%;margin-top:8px">${qSent?"Update":"Lock in"}</button><p class="mine" id="qMsg">${qSent?`Sent: ${esc(qSent)}. You can change it until everyone's in.`:sh.spy?"Saboteur: send a decoy answer so you blend in.":""}</p>`;
+  const el=box.querySelector('#sbIn'),msg=box.querySelector('#qMsg');el.value=cur||(qSent?qSent.split(" ")[0]:"");if(fo)el.focus();
+  box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{sbVote=b.dataset.sv;const c=el.value;qInput(V,box);box.querySelector('#sbIn').value=c});
+  box.querySelector('#qGo').onclick=()=>{const c=el.value.replace(/\D/g,"");if(c.length!==3){msg.textContent="Type the 3-digit code.";return}if(sh.spy&&!sbVote){msg.textContent="Pick who you think the saboteur is.";return}qSent=c+(sh.spy?" · vote: "+((v.players.find(p=>p.id===sbVote)||{}).name||""):"");sendAuto({c,s:sbVote});qInput(V,box)};return}
  if(sh.kind==="sv"){if(sh.stage==="vote"){const mineT=svMine&&svMine.r===v.round?svMine.txt:null;
    box.innerHTML=`<h2>${qSel>=0?"Vote locked in ✓":"Vote for the best one"}</h2><div class="qopts" style="grid-template-columns:1fr">${sh.ents.map((o,k)=>{const own=o===mineT;return `<button class="qo${qSel===k?" on":""}" data-q="${k}" ${qSel>=0||own?"disabled":""}>${esc(o)}${own?" (yours)":""}</button>`}).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
    box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(qSel>=0)return;qSel=+b.dataset.q;sendAuto({vote:qSel});qInput(V,box)});return}
@@ -2552,7 +2608,8 @@ function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(
   box.querySelector('#qLi').value=cur;if(fo||!cur)box.querySelector('#qLi').focus();
   const go=()=>{const x=box.querySelector('#qLi').value.trim();if(!x)return;if(!qLst.some(y=>y.toLowerCase()===x.toLowerCase()))qLst.push(x);sendAuto(qLst.slice());box.querySelector('#qLi').value="";qInput(V,box)};
   box.querySelector('#qGo').onclick=go;box.querySelector('#qLi').onkeydown=e=>{if(e.key==="Enter")go()};box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{qLst.splice(+b.dataset.rm,1);sendAuto(qLst.slice());qInput(V,box)});return}
- if(sh.kind==="mc"){box.innerHTML=`<h2>${qSel>=0?"Locked in ✓":sh.type==="hilo"?"Your pick":"Pick the answer"}</h2><div class="qopts${sh.opts.length===2||sh.type==="twist"?" two":""}">${sh.opts.map((o,k)=>`<button class="qo${qSel===k?" on":""}" data-q="${k}" ${qSel>=0?"disabled":""}>${esc(o)}</button>`).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
+ if(sh.kind==="mc"&&sh.wait){box.innerHTML=`<h2>${sh.type==="surv"?"👀 Memorise the grid…":"Get ready…"}</h2>`;return}
+ if(sh.kind==="mc"){box.innerHTML=`<h2>${qSel>=0?"Locked in ✓":sh.type==="hilo"?"Your pick":"Pick the answer"}</h2><div class="qopts${sh.opts.length===2||sh.type==="twist"?" two":""}"${sh.type==="surv"&&sh.opts.length>4?' style="grid-template-columns:repeat(4,1fr)"':""}>${sh.opts.map((o,k)=>`<button class="qo${qSel===k?" on":""}" data-q="${k}"${sh.type==="surv"?' style="font-size:30px;padding:8px 0"':""} ${qSel>=0?"disabled":""}>${esc(o)}</button>`).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
   box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(qSel>=0)return;qSel=+b.dataset.q;sendAuto(qSel);qInput(V,box)});return}
  if(sh.kind==="num"){const cur=box.querySelector('#qNum')?box.querySelector('#qNum').value:"",fo=document.activeElement&&document.activeElement.id==="qNum";
   box.innerHTML=`<h2>Your guess</h2><div class="row"><input type="text" inputmode="numeric" id="qNum" placeholder="e.g. 650"><b>km</b><button class="btn ok" id="qGo">${qSent?"Update":"Lock in"}</button></div><p class="mine">${qSent?`Locked in: ${esc(qSent)} km ✓ You can change it until time runs out.`:"Numbers only."}</p>`;
@@ -3221,6 +3278,85 @@ function kbRender(v,bs,mine,nm){const R=17,W=Math.sqrt(3)*R,ox=W/2+4,oy=R+4,si=b
   `<p class="hint" style="font-size:13px">Each turn you get a terrain card and build 3 houses on that terrain, next to your own houses when you can. Score: 🏰 3 per castle your houses touch · 🌊 1 per house next to water · 🔗 1 per 2 houses in your biggest connected group. Mountains, water and castles can't be built on. Highest total when all houses are built wins.</p>`;
  return{main,ctl}}
 
+// ===== Brain & Spy: Saboteur Safe, Code Breaker, Crack the Lock, Double Agents, Make 24, Cipher Crack, Surveillance =====
+const isBz=m=>!!(MODES[m]&&MODES[m].z);
+function qzSec(id,obj){const m={round:H.round,q:obj};pub("/x/"+id,m,true);if(id===me.id)secret=m}
+function zSec(v){return secret&&secret.round===v.round&&secret.q?secret.q:null}
+const rpick=a=>a[Math.floor(Math.random()*a.length)];
+// --- lock clues (digits all different) ---
+function lkFb(code,g){let b=0,c=0;for(let i=0;i<g.length;i++){if(g[i]===code[i])b++;else if(code.includes(g[i]))c++}return[b,c]}
+const NUMW=["no","one","two","three","four"];
+function lkText(g,f){const[b,c]=f;if(!b&&!c)return `${g} → nothing is correct`;const p=[];if(b)p.push(`${NUMW[b]} number${b>1?"s":""} correct and well placed`);if(c)p.push(`${NUMW[c]} number${c>1?"s":""} correct but wrong place`);return `${g} → ${p.join(", ")}`}
+let LK_ALL={};
+function lkAll(L){if(LK_ALL[L])return LK_ALL[L];const o=[],r=(s)=>{if(s.length===L){o.push(s);return}for(let d=0;d<10;d++)if(!s.includes(""+d))r(s+d)};r("");return LK_ALL[L]=o}
+function lkMake(L){const all=lkAll(L),code=rpick(all),same=(x,c)=>{const h=lkFb(x,c[0]);return h[0]===c[1][0]&&h[1]===c[1][1]};let cand=all,clues=[];
+ for(let t=0;t<400&&cand.length>1;t++){const g=rpick(all),f=lkFb(code,g);if(g===code||f[0]+f[1]>=L||clues.some(c=>c[0]===g))continue;const c=[g,f],nc=cand.filter(x=>same(x,c));if(nc.length===cand.length||(nc.length===1&&clues.length<3))continue;clues.push(c);cand=nc}
+ if(cand.length!==1)return lkMake(L);
+ for(let k=clues.length-1;k>=0&&clues.length>4;k--){const rest=clues.filter((_,i)=>i!==k);if(all.filter(x=>rest.every(c=>same(x,c))).length===1)clues=rest}
+ return{code,clues:shuf(clues)}}
+// --- Double Agents (truth-tellers & liars) ---
+const DA_N=["🔴 Red","🔵 Blue","🟢 Green","🟡 Gold"];
+function daVal(s,A){const liars=A.filter(x=>!x).length;switch(s[0]){case"L":return!A[s[1]];case"H":return A[s[1]];case"S":return A[s[1]]===A[s[2]];case"D":return A[s[1]]!==A[s[2]];case"C":return liars===s[1];case"A":return liars>=s[1]}}
+function daTxt(s,sp){const nm=x=>x===sp?"I":DA_N[x].split(" ")[1],nm2=x=>x===sp?"I":DA_N[x].split(" ")[1];switch(s[0]){case"L":return `${nm(s[1])} is a double agent.`;case"H":return `${nm(s[1])} is honest.`;
+ case"S":return s[2]===sp?`${nm2(s[1])} and I are on the same side.`:s[1]===sp?`${nm2(s[2])} and I are on the same side.`:`${nm(s[1])} and ${nm(s[2])} are on the same side.`;
+ case"D":return s[2]===sp?`${nm2(s[1])} and I are on different sides.`:s[1]===sp?`${nm2(s[2])} and I are on different sides.`:`${nm(s[1])} and ${nm(s[2])} are on different sides.`;
+ case"C":return s[1]===0?"None of us is a double agent.":`Exactly ${NUMW[s[1]]} of us ${s[1]===1?"is a double agent":"are double agents"}.`;case"A":return s[1]===1?"At least one of us is a double agent.":`At least ${NUMW[s[1]]} of us are double agents.`}}
+function daMake(){for(let t=0;t<4000;t++){const n=Math.random()<.55?3:4,others=sp=>[...Array(n).keys()].filter(x=>x!==sp);
+  const st=[...Array(n).keys()].map(sp=>{const r=Math.random(),o=others(sp);if(r<.25)return["L",rpick(o)];if(r<.38)return["H",rpick(o)];if(r<.75){const a=rpick([...Array(n).keys()]);let b=rpick([...Array(n).keys()].filter(x=>x!==a));return[Math.random()<.5?"S":"D",a,b]}if(r<.9)return["C",Math.floor(Math.random()*n)];return["A",1+Math.floor(Math.random()*(n-1))]});
+  const sols=[];for(let m=0;m<(1<<n);m++){const A=[...Array(n).keys()].map(i=>!(m>>i&1));if(st.every((s,i)=>daVal(s,A)===A[i]))sols.push(m)}
+  if(sols.length!==1)continue;const sol=sols[0],lab=m=>{const L=[...Array(n).keys()].filter(i=>m>>i&1);return !L.length?"Nobody: all honest":L.length===n?"All of them":L.map(i=>DA_N[i].split(" ")[1]).join(" & ")};
+  const others2=shuf([...Array(1<<n).keys()].filter(m=>m!==sol)).slice(0,3),ms=shuf([sol,...others2]);
+  return{show:{kind:"mc",type:"dagent",n,st:st.map((s,i)=>[DA_N[i],daTxt(s,i)]),opts:ms.map(lab)},ans:{k:ms.indexOf(sol),why:[...Array(n).keys()].map(i=>`${DA_N[i]}: ${sol>>i&1?"double agent (lies)":"honest"}`).join(" · ")}}}}
+// --- Make 24 ---
+function frac(n,d=1){if(d<0){n=-n;d=-d}const g=(a,b)=>b?g(b,a%b):Math.abs(a)||1,k=g(n,d);return[n/k,d/k]}
+const fop={"+":(a,b)=>frac(a[0]*b[1]+b[0]*a[1],a[1]*b[1]),"-":(a,b)=>frac(a[0]*b[1]-b[0]*a[1],a[1]*b[1]),"*":(a,b)=>frac(a[0]*b[0],a[1]*b[1]),"/":(a,b)=>b[0]===0?null:frac(a[0]*b[1],a[1]*b[0])};
+function m24Solve(nums,T){const go=items=>{if(items.length===1)return items[0].v[0]===T*items[0].v[1]?items[0].e:null;
+  for(let i=0;i<items.length;i++)for(let j=0;j<items.length;j++){if(i===j)continue;const rest=items.filter((_,k)=>k!==i&&k!==j),a=items[i],b=items[j];
+   for(const o of["+","-","*","/"]){if((o==="+"||o==="*")&&i>j)continue;const v=fop[o](a.v,b.v);if(!v)continue;const r=go([...rest,{v,e:`(${a.e} ${o==="*"?"×":o==="/"?"÷":o} ${b.e})`}]);if(r)return r}}return null};
+ const r=go(nums.map(n=>({v:[n,1],e:""+n})));return r?r.replace(/^\((.*)\)$/,"$1"):null}
+function m24Eval(s,nums){const tk=(s.replace(/[×xX]/g,"*").replace(/÷/g,"/").match(/\d+|[-+*/()]|\S/g))||[];let p=0;const used=[];
+ const prim=()=>{const t=tk[p];if(t==="("){p++;const v=expr();if(tk[p]!==")")throw"bracket";p++;return v}if(/^\d+$/.test(t)){p++;used.push(+t);return[+t,1]}throw"bad"};
+ const term=()=>{let v=prim();while(tk[p]==="*"||tk[p]==="/"){const o=tk[p++],w=prim();v=fop[o](v,w);if(!v)throw"div0"}return v};
+ const expr=()=>{let v=term();while(tk[p]==="+"||tk[p]==="-"){const o=tk[p++];v=fop[o](v,term())}return v};
+ let v;try{v=expr();if(p!==tk.length)return{err:"I couldn't read that. Use numbers, + − × ÷ and brackets."}}catch(e){return{err:e==="div0"?"You can't divide by zero.":"I couldn't read that. Use numbers, + − × ÷ and brackets."}}
+ if(used.slice().sort((a,b)=>a-b).join()!==nums.slice().sort((a,b)=>a-b).join())return{err:`Use each of ${nums.join(", ")} exactly once.`};return{v}}
+function m24Make(){for(let t=0;t<500;t++){const nums=[0,0,0,0].map(()=>1+Math.floor(Math.random()*(Math.random()<.7?9:13))),sol=m24Solve(nums,24);if(sol)return{show:{kind:"m24",type:"m24",nums,T:24},ans:{sol}}}}
+// --- Cipher Crack ---
+const CW=["AGENT","SECRET","MISSION","PASSPORT","DIAMOND","EMBASSY","SHADOW","CODEBOOK","SATELLITE","MICROFILM","BRIEFCASE","DISGUISE","TRAITOR","HANDLER","SAFEHOUSE","TELESCOPE","PASSWORD","BIRYANI","CHARMINAR","MONSOON","ELEPHANT","CRICKET","TIGER","MANGO","VOLCANO","PYRAMID","DOLPHIN","GALAXY","ROCKET","LIBRARY","UMBRELLA","KEYBOARD","PENGUIN","CHOCOLATE","TREASURE","LIGHTHOUSE","SUBMARINE","HELICOPTER","CAMERA","GUITAR","BUTTERFLY","SANDWICH","HIMALAYA","GODAVARI","PEACOCK","JASMINE","CARROM","KABADDI","RAINBOW","THUNDER","COMPASS","LANTERN","MIDNIGHT","WHISPER","ESCAPE","HIDEOUT","ENIGMA","ALIBI","WITNESS","VAULT","LOCKPICK","RADAR","SIGNAL","TUNNEL","JUNGLE","DESERT","ISLAND","CASTLE","PIRATE","WIZARD","DRAGON","PLANET","COMET","ZEBRA","GIRAFFE","KANGAROO","PINEAPPLE","COCONUT","PANIPURI","SAMOSA","DOSA","LADDOO","SPARROW","FALCON","NINJA","SAMURAI","MARATHON","OLYMPICS","CHESS","SUDOKU"];
+const KP={A:"2",B:"22",C:"222",D:"3",E:"33",F:"333",G:"4",H:"44",I:"444",J:"5",K:"55",L:"555",M:"6",N:"66",O:"666",P:"7",Q:"77",R:"777",S:"7777",T:"8",U:"88",V:"888",W:"9",X:"99",Y:"999",Z:"9999"};
+function ciMake(){const w=CW[qPick("cipher",CW.map((x,i)=>i))],A="ABCDEFGHIJKLMNOPQRSTUVWXYZ",sh=(c,k)=>A[(A.indexOf(c)+k+26)%26],t=rpick(["caesar","back","atbash","rev","a1z26","keypad","rot13"]);let enc,how;
+ if(t==="caesar"){const k=1+Math.floor(Math.random()*4);enc=[...w].map(c=>sh(c,k)).join("");how=`Caesar shift: every letter moved ${k} forward (A → ${A[k]}). Move them back.`}
+ else if(t==="back"){const k=1+Math.floor(Math.random()*3);enc=[...w].map(c=>sh(c,-k)).join("");how=`Every letter moved ${k} back (D → ${A[3-k]}). Move them forward.`}
+ else if(t==="rot13"){enc=[...w].map(c=>sh(c,13)).join("");how="ROT13: every letter moved 13 along (A ↔ N, B ↔ O …)."}
+ else if(t==="atbash"){enc=[...w].map(c=>A[25-A.indexOf(c)]).join("");how="Mirror alphabet: A ↔ Z, B ↔ Y, C ↔ X …"}
+ else if(t==="rev"){const s=[...w].reverse();enc=s.join("").replace(/(.{3})/g,"$1 ").trim();how="Written backwards, in groups of 3 to confuse you."}
+ else if(t==="a1z26"){enc=[...w].map(c=>A.indexOf(c)+1).join("-");how="Numbers: A = 1, B = 2 … Z = 26."}
+ else{enc=[...w].map(c=>KP[c]).join(" ");how="Old phone keypad taps: 2 = ABC, 3 = DEF … (22 = B, 777 = R)."}
+ return{show:{kind:"ci",type:"cipher",enc,how,len:w.length},ans:{w}}}
+// --- Surveillance (memory) ---
+const SV_E="🍎 🍌 🍇 🍉 🍒 🥕 🌽 🍕 🍔 🍩 🎂 🎸 🎺 🥁 🎲 🧩 🪁 🏀 🎾 🚗 🚲 🚀 🚁 📱 💡 🔑 🔒 📷 🎧 📚 🧲 🔭 🧭 👑 🎩 👟 🧤 🎈 🎁 🐱 🐶 🐘 🦒 🦁 🐧 🦉 🐢 🐙 🦋 🌵 🌻 🍄 🌙 🔥 🌈 🦀 🐝 🍦 🥥 🧸".split(" ");
+function svMake(){const pool=shuf(SV_E.slice()),look=pool.slice(0,12),spare=pool.slice(12),gone=Math.random()<.5;
+ const z={show:{kind:"mc",type:"surv",wait:1,look,opts:[]},ans:{}};
+ setTimeout(()=>{if(H.puz!==z||H.phase!=="clue")return;
+  if(gone){const i=Math.floor(Math.random()*12),grid=look.slice();grid[i]="";const opts=shuf([look[i],...spare.slice(0,3)]);z.show={kind:"mc",type:"surv",mode:"gone",grid,opts};z.ans={k:opts.indexOf(look[i]),why:`It was in row ${Math.floor(i/4)+1}, spot ${i%4+1}.`}}
+  else{const i=Math.floor(Math.random()*12),grid=look.slice();grid[i]=spare[0];z.show={kind:"mc",type:"surv",mode:"swap",grid,opts:grid};z.ans={k:i,why:`${look[i]} was swapped for ${spare[0]}.`}}
+  publish()},8000);return z}
+// --- round makers ---
+function makeQ7(){const m=H.mode,ids=H.order.filter(id=>H.players[id]);
+ if(m==="dagent")return daMake();
+ if(m==="m24")return m24Make();
+ if(m==="cipher")return ciMake();
+ if(m==="surv")return svMake();
+ if(m==="lock"){const L=Math.random()<.75?3:4,{code,clues}=lkMake(L);return{show:{kind:"code",type:"lock",L,clues:clues.map(([g,f])=>lkText(g,f))},ans:{code}}}
+ if(m==="bc"){const code=rpick(lkAll(4));return{code,show:{kind:"bc",type:"bc",prog:{}},ans:{code}}}
+ if(m==="sab"){const{code,clues}=lkMake(3),sab=ids.length>=3?rpick(ids):null,ag=ids.filter(i=>i!==sab),hand={};ag.forEach(i=>hand[i]=[]);
+  shuf(clues).forEach((c,k)=>hand[ag[k%ag.length]].push(lkText(c[0],c[1])));let fakes=[];
+  if(sab){const all=lkAll(3),decoy=rpick(all.filter(x=>x!==code)),nf=Math.max(1,Math.round(clues.length/ag.length));
+   for(let t=0;t<300&&fakes.length<nf;t++){const g=rpick(all),f=lkFb(decoy,g),tf=lkFb(code,g);if(g===decoy||g===code||(f[0]===tf[0]&&f[1]===tf[1])||f[0]>=2)continue;fakes.push(lkText(g,f))}}
+  const z={show:{kind:"sab",type:"sab",n:ids.length,spy:!!sab},sab,ans:{code,sabName:sab?H.players[sab].name:null,fakes,hands:ag.map(i=>({name:H.players[i].name,cl:hand[i]}))}};
+  setTimeout(()=>{if(H.puz!==z)return;ag.forEach(i=>qzSec(i,{sab:{role:"agent",cl:hand[i]}}));if(sab)qzSec(sab,{sab:{role:"spy",cl:fakes,code}});publish()},60);return z}
+ return null}
+
 function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:QZ(H.mode)?qShow(z):H.mode==="chain"?chainShow(z):H.mode==="wbomb"?bombShow(z):H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
   :H.mode==="price"?{q:PR[z.i].q,u:PR[z.i].u,e:PR[z.i].e}
@@ -3838,8 +3974,8 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="cp">Copy link</button></div>
   <label class="l">Players (${H.order.filter(id=>H.players[id]).length})</label>
   <ul class="plist">${H.order.filter(id=>H.players[id]).map(id=>`<li><span>${esc(H.players[id].name)}${id===me.id?" (you, host)":""}</span>${id===me.id?"":`<button class="x" data-k="${esc(id)}" aria-label="Remove">×</button>`}</li>`).join('')}</ul>
-  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser, Flags, Map Shapes & more</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>ColdTrace, Business, Uno, Blockade & more</span></button></div>
-  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?(isGeo(k)||isMp(k)):H.game==="party"?isParty(k):H.game==="board"?isBoard(k):!isGeo(k)&&!isParty(k)&&!isBoard(k)&&!isMp(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
+  <label class="l">What are we playing?</label><div class="gtab" style="grid-template-columns:repeat(2,1fr)"><button class="chip" data-game="movie" aria-pressed="${H.game==="movie"||!H.game}"><b>🎬 Movies</b><span>Guess the Telugu film</span></button><button class="chip" data-game="geo" aria-pressed="${H.game==="geo"}"><b>🌍 Maps</b><span>GeoGuesser, Flags, Map Shapes & more</span></button><button class="chip" data-game="party" aria-pressed="${H.game==="party"}"><b>🎲 Party</b><span>Who Am I, Undercover, Wavelength & more</span></button><button class="chip" data-game="board" aria-pressed="${H.game==="board"}"><b>🎯 Board</b><span>ColdTrace, Business, Uno, Blockade & more</span></button><button class="chip" data-game="brain" aria-pressed="${H.game==="brain"}" style="grid-column:1/-1"><b>🧠 Brain & Spy</b><span>Saboteur Safe, Code Breaker, Double Agents, Ciphers & more</span></button></div>
+  <label class="l">Mode</label><div class="chips">${Object.entries(MODES).filter(([k])=>H.game==="geo"?(isGeo(k)||isMp(k)):H.game==="party"?isParty(k):H.game==="board"?isBoard(k):H.game==="brain"?!!MODES[k].z:!MODES[k].z&&!isGeo(k)&&!isParty(k)&&!isBoard(k)&&!isMp(k)).map(([k,m])=>`<button class="chip" data-mode="${k}" aria-pressed="${H.mode===k}"><b>${m.n}</b><span>${m.s}</span></button>`).join('')}</div>
   ${H.game!=="movie"&&H.game?"":`<label class="l">Films from</label><div class="seg">${Object.entries(ERAS).map(([k,e])=>`<button class="chip" data-era="${k}" aria-pressed="${H.era===k}">${e[0]}</button>`).join('')}</div>`}
   <label class="l">Number of ${isGeo(H.mode)?"places":isMp(H.mode)?"rounds":H.game==="party"?"rounds":H.game==="board"?"matches":"films"}</label><div class="seg">${(H.game==="board"?[1,2,3]:[5,10,15,20]).map(n=>`<button class="chip" data-f="${n}" aria-pressed="${H.films===n}">${n}</button>`).join('')}</div>
   <div class="stub"><button class="btn wide" id="go">Start the show 🎬</button><p class="hint" style="margin-top:8px;font-size:14px">${H.mode==="charades"?"Get everyone on a WhatsApp video call for charades.":H.mode==="hum"?"Each round one player hums a song into their phone. Everyone else names the film.":isGeo(H.mode)?"Each place: 45 seconds to pin it. Closer pin, more points (max 1000).":"Players can join any time, even mid-game."}</p></div></section>`;
@@ -3847,7 +3983,7 @@ function hostPanel(){if(role!=="host"||!H){hostBox.innerHTML="";return}
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('cp').textContent="Copied ✓"}catch(e){const r=document.createRange();r.selectNodeContents($('lk'));getSelection().removeAllRanges();getSelection().addRange(r);$('cp').textContent="Selected, copy it"}};
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;delete H.players[id];H.order=H.order.filter(x=>x!==id);pub("/p/"+id,null,true);publish()});
   app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;publish()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":H.game==="board"?"business":"ladder";if(H.game==="board")H.films=1;else if(H.films<5)H.films=5;publish()});
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{H.game=b.dataset.game;H.mode=H.game==="geo"?"geoWorld":H.game==="party"?"undercover":H.game==="brain"?"sab":H.game==="board"?"business":"ladder";if(H.game==="board")H.films=1;else if(H.films<5)H.films=5;publish()});
   app.querySelectorAll('[data-era]').forEach(b=>b.onclick=()=>{H.era=b.dataset.era;publish()});
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{H.films=+b.dataset.f;publish()});
   $('go').onclick=startGame;return}
