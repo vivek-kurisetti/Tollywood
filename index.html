@@ -2031,6 +2031,7 @@ const MODES={
  ct:{n:"ColdTrace 🔎",s:"A brand-new cold case every game: random crime, city, year and suspects with motives. Hold secret evidence, test theories, use the forensics lab, watch for breaking news, and crack it before the case goes cold! 2–6 players.",tm:0,b:1},
  blk:{n:"Blockade",s:"Strategy race for 2–4. Move your pawn to the far side, or drop walls to block your rivals' path. Every wall counts!",tm:0,b:1},
  striv:{n:"Snakes & Trivia",s:"Snakes & Ladders with a twist: land on a ladder and answer a film question to climb it. Land on a snake and answer right to escape!",tm:0,b:1},
+ ldice:{n:"Liar's Dice",s:"Bluffing dice game for 2–6. Everyone hides 5 dice. Bid how many of a face are on the table, or call LIAR. Lose a die when you're wrong; last one standing wins.",tm:0,b:1},
  kb:{n:"Hex Kingdoms",s:"Build your kingdom on a hex map, 2–4 players. Each turn a terrain card says where you build 3 houses. Score for castles, water and your biggest town.",tm:0,b:1},
  hex:{n:"Hex",s:"Pure strategy for 2. Take turns placing stones on a hex board. Connect your two sides before your rival connects theirs.",tm:0,b:1},
  uno:{n:"Uno",s:"The classic card game for 2–6. Match the colour or number, use Skip, Reverse, +2 and Wild +4. First to empty their hand wins!",tm:0,b:1},
@@ -2044,6 +2045,11 @@ const MODES={
  chain:{n:"Word Chain: Films",s:"Take turns naming Telugu films. Each must start with the last letter of the previous one. 20 seconds per turn. Run out and you're out!",tm:0,p:1},
  wbomb:{n:"Word Bomb",s:"A letter chunk like “ING” appears. Type an English word containing it, then the bomb passes on. It explodes at a random moment. 2 lives each!",tm:0,p:1},
  cdl:{n:"Countdown Letters",s:"Nine random letters. Make the longest English word you can before time runs out. 9 letters +6, 8 +5, 7 +4…",tm:40,p:1},
+ riddle:{n:"Riddles",s:"Classic brain-teaser riddles: “What has keys but can't open locks?” Pick the answer from 4.",tm:40,z:1},
+ sudoku:{n:"Mini Sudoku",s:"A 6×6 sudoku with one ★ cell. Work out which digit goes there. A new puzzle every round, each with exactly one solution.",tm:120,z:1},
+ rotate:{n:"Mental Rotation",s:"A pattern and four look-alikes. Only one is the same shape turned; the rest are mirror images. Spot it!",tm:30,z:1},
+ simon:{n:"Simon Memory",s:"Colours flash one by one. Repeat the whole sequence. It gets longer every round!",tm:60,z:1},
+ oddemo:{n:"Odd Emoji",s:"A grid of 36 emojis, all the same except one look-alike. Find it before time runs out.",tm:25,z:1},
  bomb:{n:"Bomb Defuse",s:"Team spy game for 2+. One player sees a bomb's wires, the others have the defusal manual. Talk it through and cut the right wire. A new rulebook every round!",tm:120,z:1},
  ttl:{n:"Two Truths & a Lie",s:"Take turns writing two true facts and one lie about yourself. Everyone else votes for the lie. +2 for spotting it, +1 to the writer for each person fooled.",tm:90,z:1},
  logic:{n:"Spy Profiles",s:"A mini logic grid. Clues like “Viper is not in Cairo” and “The agent in Tokyo carries the laser watch”. Work out who is where with what.",tm:120,z:1},
@@ -2391,7 +2397,7 @@ let WSH=null;
 let USH=null;
 let ISH=null;
 // ===== Map quizzes, Distance Duel, Which Came First, Common Link =====
-const QZ=m=>["seq","anag","logic","mchain","bomb","ttl","dagent","m24","cipher","surv","lock","bc","sab","oddcity","tagline","songsit","budget","cdl","mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
+const QZ=m=>["oddemo","simon","riddle","sudoku","rotate","seq","anag","logic","mchain","bomb","ttl","dagent","m24","cipher","surv","lock","bc","sab","oddcity","tagline","songsit","budget","cdl","mlink","clash","remorig","bwalk","night","wx","blurlm","twist","currency","stdist","bigger","conn","buzz","dlgf","capital","borders","popduel","lzoom","river","yearq","remake","flag","shape","stshape","usshape","dist","hilo","link"].includes(m);
 const isMp=m=>!!(MODES[m]&&MODES[m].mp);
 const UCM=m=>m==="undercover"||m==="spy"||m==="rules";
 const flagURL=id=>`https://flagcdn.com/w320/${id}.png`;
@@ -2405,7 +2411,7 @@ let WPOOL=[],WSHP=[],ISHP=[],USHP=[];
 const LINK_STOP=["reddy","kumar","prasad","naidu","babu","sharma","krishna","rao","raju","varma","sri","shri","devi"];
 function linkOK(g,name){if(!g)return false;if(check(g,name)==="yes")return true;const n=x=>String(x).toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
  const toks=n(name).split(" ").filter(w=>w.length>=4&&!LINK_STOP.includes(w)),gs=n(g).split(" ");return toks.some(w=>gs.some(x=>x===w||(x.length>=5&&score(x,w)>=.8)))}
-function makeQ(){const m=H.mode;{const q8=makeQ8();if(q8)return q8}{const q7=makeQ7();if(q7)return q7}{const q6=makeQ6();if(q6)return q6}{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
+function makeQ(){const m=H.mode;{const q9=makeQ9();if(q9)return q9}{const q8=makeQ8();if(q8)return q8}{const q7=makeQ7();if(q7)return q7}{const q6=makeQ6();if(q6)return q6}{const q5=makeQ5();if(q5)return q5}{const q4=makeQ4();if(q4)return q4}{const q3=makeQ3();if(q3)return q3}{const q2=makeQ2();if(q2)return q2}
  if(m==="flag"||m==="shape"||m==="stshape"||m==="usshape"){const arr=m==="stshape"?ISH:m==="usshape"?USH:WSH,pool=m==="flag"?WPOOL:m==="shape"?WSHP:m==="usshape"?USHP:ISHP,i=qPick(m,pool),wr=qNear(arr,i,pool,3),opts=shuf([i,...wr]);
   return{show:{kind:"mc",type:m,id:arr[i].id,i,opts:opts.map(j=>arr[j].n)},ans:{k:opts.indexOf(i),why:m==="flag"?"":""}}}
  if(m==="hilo"){for(let t=0;t<50;t++){const a=M[Math.floor(Math.random()*M.length)],b=M[Math.floor(Math.random()*M.length)];if(!a||!b||a.t===b.t||Math.abs(a.y-b.y)<2||Math.abs(a.y-b.y)>15)continue;
@@ -2425,6 +2431,7 @@ function qShow(z){return z.show.type==="conn"?connShow(z):z.show.type==="lzoom"|
 function qAllIn(){const ids=H.order.filter(i=>H.players[i]);return ids.length&&ids.every(i=>H.guesses[i])}
 function qInputHost(id,v){const z=H.puz,k=z.show.kind;if(k==="conn")return connInput(id,v);
  if(k==="mc"){if(z.show.wait)return;const x=+v;if(!(x>=0&&x<z.show.opts.length)||H.guesses[id])return;H.guesses[id]={k:x,at:Date.now(),lv:z.lv||1}}
+ else if(k==="simon"){if(z.show.wait||typeof v!=="string")return;H.guesses[id]={s:v.replace(/[^0-3]/g,"").slice(0,12)}}
  else if(k==="ex"){if(z.show.wait||typeof v!=="string")return;const n=parseInt(v.replace(/[^\d-]/g,""),10);if(isNaN(n))return;H.guesses[id]={n}}
  else if(k==="bomb"){if(id!==z.def||z.show.cut!=null)return;const x=+v;if(!(Number.isInteger(x)&&x>=0&&x<z.ans.w.length))return;H.guesses[id]={k:x};z.show={...z.show,cut:x};setTimeout(()=>{if(H.puz===z&&H.phase==="clue")revealAuto()},1500)}
  else if(k==="ttl"){if(z.stage==="write"){if(id!==z.subj||!v||!Array.isArray(v.s)||v.s.length!==3)return;const s=v.s.map(x=>String(x||"").trim().slice(0,100));if(s.some(x=>!x)||!(+v.lie>=0&&+v.lie<3))return;const o=shuf([0,1,2]);z.st=o.map(i=>s[i]);z.lie=o.indexOf(+v.lie);z.stage="vote";z.show={...z.show,stage:"vote",st:z.st};H.guesses={};H.endAt=Date.now()+45000;return publish()}
@@ -2453,6 +2460,7 @@ function revealQ(){const z=H.puz,ids=H.order.filter(id=>H.players[id]),k=z.show.
   res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.k===z.ans.k,p=ok?((z.show.type==="lzoom"||z.show.type==="blurlm")?Math.max(1,6-(g.lv||1)):2):0;return{id,name:H.players[id].name,pts:p,det:!g?"no answer":ok?(z.show.type==="lzoom"?`correct at zoom level ${g.lv||1}`:z.show.type==="blurlm"?`correct at blur level ${g.lv||1}`:"correct"):"picked "+z.show.opts[g.k]}})}
  else if(k==="conn"){let first=Infinity;ids.forEach(id=>{const g=H.guesses[id];if(g&&g.solved.length===4)first=Math.min(first,g.at)});
   res=ids.map(id=>{const g=H.guesses[id],n=g?g.solved.length:0,b=0;return{id,name:H.players[id].name,pts:n*2+b,det:g?`${n}/4 groups · ${g.mist} mistake${g.mist===1?"":"s"}${b?" · first to finish!":""}`:"no answer"}})}
+ else if(k==="simon"){res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.s===z.ans.seq;return{id,name:H.players[id].name,pts:ok?2:0,det:!g?"no answer":[...g.s].map(c=>SM_C[+c]).join("")+(ok?" ✓":" ✗")}})}
  else if(k==="ex"){res=ids.map(id=>{const g=H.guesses[id],ok=!!g&&g.n===z.ans.v;return{id,name:H.players[id].name,pts:ok?2:0,det:!g?"no answer":g.n+(ok?" ✓":" ✗")}})}
  else if(k==="bomb"){const g=H.guesses[z.def],ok=!!g&&g.k===z.ans.k;z.ans={...z.ans,cut:g?g.k:null,ok};res=ids.map(id=>({id,name:H.players[id].name,pts:ok?2:0,det:id===z.def?(!g?"didn't cut in time 💥":`cut wire ${g.k+1} ${ok?"✓ defused!":"💥 boom"}`):(ok?"team defused it ✓":"💥 boom")}))}
  else if(k==="ttl"){if(!z.st){res=ids.map(id=>({id,name:H.players[id].name,pts:0,det:id===z.subj?"didn't write in time":"skipped"}))}else{z.ans={st:z.st,lie:z.lie,subjName:H.players[z.subj]?H.players[z.subj].name:"?"};const vs=ids.filter(i=>i!==z.subj),fooled=vs.filter(i=>H.guesses[i]&&H.guesses[i].k!==z.lie).length;
@@ -2505,6 +2513,12 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
  const BIG=(s,sz)=>`<div class="big" style="font-size:${sz||"clamp(22px,6vw,30px)"};margin:8px 0">${s}</div>`,FL=sh.id?`<div class="flagq sm"><img src="${flagURL(sh.id)}" alt="" onerror="this.remove()"></div>`:"";
  const BZT=x=>BIG(x,"clamp(21px,5.8vw,28px)"),TILE=c=>`<span style="min-width:44px;height:52px;padding:0 6px;display:inline-grid;place-items:center;background:#1c3faa;color:#fff;font:800 26px system-ui,sans-serif;border-radius:9px;box-shadow:0 3px 0 #0b2470">${c}</span>`,ZS=zSec(v);
  const NT=x=>`<span style="min-width:44px;height:50px;padding:0 8px;display:inline-grid;place-items:center;background:#1c3faa;color:#fff;font:800 22px system-ui,sans-serif;border-radius:9px;box-shadow:0 3px 0 #0b2470">${x}</span>`;
+ if(sh.type==="oddemo")body=BZT("🔍 Find the odd one out")+`<p class="hint">${a?"":"One emoji in the grid below is slightly different. Tap it!"}</p>`;
+ if(sh.type==="riddle")body=BZT("🧩 Riddle")+`<p class="setup" style="font-size:clamp(19px,5.2vw,24px)">${esc(sh.q)}</p>`;
+ if(sh.type==="simon")body=BZT("🧠 Simon Memory")+(a?"":sh.wait?(sh.i<0?`<p class="hint">Watch the colours flash, then repeat the sequence (${sh.n} colours).</p>`:`<div style="font-size:96px;line-height:1.1;margin:10px 0;min-height:110px">${sh.c>=0?SM_C[sh.c]:"⬜"}</div><p class="hint">${sh.i+1} of ${sh.n}</p>`):`<p class="hint">Now repeat all ${sh.n} colours in order.</p>`);
+ if(sh.type==="sudoku"){const g=sh.g;body=BZT("🔢 Mini Sudoku")+`<div style="display:grid;grid-template-columns:repeat(6,1fr);max-width:300px;margin:10px auto;border:3px solid #333;background:#fff">${g.map((x,i)=>{const r=Math.floor(i/6),c=i%6;return `<span style="aspect-ratio:1;display:grid;place-items:center;font:700 21px system-ui,sans-serif;color:${i===sh.star?"#c92a2a":"#222"};background:${i===sh.star?"#ffe066":x?"#fff":"#f1f3f5"};border-right:${c===2?3:1}px solid ${c===2?"#333":"#ccc"};border-bottom:${r===1||r===3?3:1}px solid ${r===1||r===3?"#333":"#ccc"}">${i===sh.star?(a?a.sol[i]:"★"):x||""}</span>`}).join("")}</div><p class="hint">${a?"":"Every row, column and 2×3 box has 1 to 6 once. What digit goes in the ★?"}</p>`}
+ if(sh.type==="rotate"){const M=(cells,col)=>`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:84px;margin:0 auto">${[...Array(16).keys()].map(i=>`<span style="aspect-ratio:1;border-radius:3px;background:${cells.includes(i)?col:"#00000012"}"></span>`).join("")}</div>`;
+  body=BZT("🔄 Mental Rotation")+`<div style="margin:8px 0"><div style="font-size:13px;opacity:.7">Original</div>${M(sh.orig,"#1c3faa")}</div><p class="hint">${a?"":"Which one is the original, just turned? (The others are flipped.)"}</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:300px;margin:8px auto">${sh.choices.map((c,k)=>`<div style="background:#00000008;border-radius:10px;padding:6px"><b>${"ABCD"[k]}</b>${M(c,a&&k===a.k?"#2f9e44":"#e8590c")}</div>`).join("")}</div>`}
  if(sh.type==="seq")body=BZT("🔢 What comes next?")+`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0">${sh.s.map(NT).join("")}${NT("?")}</div>`;
  if(sh.type==="anag")body=BZT("🔀 Unscramble the intel")+`<div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:12px 0">${[...sh.enc].map(c=>NT(c)).join("")}</div><p class="hint">Category: ${esc(sh.cat)} · ${sh.len} letters</p>`;
  if(sh.type==="logic")body=BZT("🗂️ Spy Profiles")+`<p class="hint">Each agent is in a different city and carries a different gadget.</p><p style="font-size:14px;margin:4px 0">🕵️ ${sh.agents.map(esc).join(" · ")}<br>🌍 ${sh.cities.map(esc).join(" · ")}<br>🎒 ${sh.gadgets.map(esc).join(" · ")}</p><div style="text-align:left;max-width:560px;margin:8px auto">${sh.clues.map(c=>`<div style="background:#0000000d;border-radius:10px;padding:8px 12px;margin:5px 0;font-size:16px">📎 ${esc(c)}</div>`).join("")}</div><div class="big" style="font-size:clamp(18px,5vw,24px);margin:8px 0">Who is in ${esc(sh.q)}, and what do they carry?</div>`;
@@ -2565,16 +2579,20 @@ function renderQ(v,timer){const m=MODES[v.mode],sh=v.show||{},a=v.phase==="revea
   body+=`<label class="l">Results</label><ol class="plist res">${(v.answers||[]).map(r=>`<li><span><b>${esc(r.name)}${r.id===me.id?" (you)":""}</b> <small>${esc(r.det)}</small></span><span class="tag">${r.pts<0?r.pts:"+"+r.pts}</span></li>`).join("")}</ol>`}
  else body+=`${timer}<p class="hint">${v.guessed.length} of ${v.players.length} answered</p>`;
  app.onclick=null;
- app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="bomb"?"Team: +2 each":sh.kind==="ttl"?"Spot the lie":sh.kind==="ex"?"+2 if correct":sh.kind==="bc"?"Fewer guesses, more points":sh.kind==="sab"?(sh.spy?"Find the saboteur":"Team up"):sh.kind==="code"||sh.kind==="ci"||sh.kind==="m24"?"+2 if correct":sh.kind==="sv"?(sh.stage==="vote"?"Voting":"+2 per vote"):sh.kind==="cdl"?"Longest word":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"+2 if valid":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"+2 if correct":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2 if correct":"Up to 5"}</span></div>${body}</section>`;
+ app.innerHTML=`<section class="ticket"><div class="meta"><span>${esc(m.n)} · Round ${v.round}/${v.total}</span><span>${a?"Answer":sh.kind==="simon"?"+2 if exact":sh.kind==="bomb"?"Team: +2 each":sh.kind==="ttl"?"Spot the lie":sh.kind==="ex"?"+2 if correct":sh.kind==="bc"?"Fewer guesses, more points":sh.kind==="sab"?(sh.spy?"Find the saboteur":"Team up"):sh.kind==="code"||sh.kind==="ci"||sh.kind==="m24"?"+2 if correct":sh.kind==="sv"?(sh.stage==="vote"?"Voting":"+2 per vote"):sh.kind==="cdl"?"Longest word":sh.kind==="walk"||sh.kind==="temp"?"Up to 5":sh.kind==="mlink"?"+2 if valid":sh.type==="blurlm"?"+5 → +1":sh.type==="buzz"?"+2 if correct":sh.kind==="conn"?"+2 per group":sh.type==="lzoom"?"+5 → +1":sh.kind==="list"?"+1 each":sh.kind==="mc"?"+2 if correct":"Up to 5"}</span></div>${body}</section>`;
  if(sh.type==="lzoom")qMapMount($('qmh'),"lz"+v.round+":"+(a?"r":sh.lv),(map,ly)=>{const T=TILES.Satellite;L.tileLayer(T.u,T.o).addTo(ly);map.setView([sh.lat,sh.lng],a?12:LZ[(sh.lv||1)-1],{animate:false});qMapLock(!a);if(a)L.marker([sh.lat,sh.lng],{icon:pinIcon("⭐")}).addTo(ly).bindTooltip(sh.opts[a.k],{permanent:true,direction:"top",offset:[0,-24],className:"tt"})});
  if(sh.type==="night")qMapMount($('qmh'),"nl"+v.round+":"+(a?"r":"c"),(map,ly)=>{L.tileLayer(NIGHT_T,{maxNativeZoom:8,maxZoom:10,attribution:"NASA Earth Observatory / GIBS"}).addTo(ly);map.setView([sh.lat,sh.lng],sh.zm,{animate:false});qMapLock(!a)});
  if(sh.type==="river")qMapMount($('qmh'),"rv"+v.round+":"+(a?"r":"c"),(map,ly)=>{const r=RIVERS[sh.ri],T=TILES.Terrain;L.tileLayer(T.u,T.o).addTo(ly);qMapLock(false);const pl=L.polyline(r.s,{color:"#1c7ed6",weight:5,opacity:.95}).addTo(ly);map.fitBounds(pl.getBounds(),{padding:[24,24],animate:false});if(a)pl.bindTooltip(r.n,{permanent:true,direction:"center",className:"tt"})});
  tickT();hostPanel()}
 let qSel=-1,qKey="",qText="",qSent="";
 let qLst=[];
-let bdSel=-1,ttS=["","",""],ttLie=-1,bcPend=-1,sbVote=null,svMine=null,bbSel=[-1,-1,-1,-1],bbT="",bbKey="";
-function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[];bcPend=-1;sbVote=null;bdSel=-1;if(!String(key).endsWith("vote")){ttS=["","",""];ttLie=-1}}
+let smIn="",bdSel=-1,ttS=["","",""],ttLie=-1,bcPend=-1,sbVote=null,svMine=null,bbSel=[-1,-1,-1,-1],bbT="",bbKey="";
+function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(key!==qKey){qKey=key;qSel=-1;qText="";qSent="";qLst=[];bcPend=-1;sbVote=null;bdSel=-1;smIn="";if(!String(key).endsWith("vote")){ttS=["","",""];ttLie=-1}}
  if(sh.kind==="conn")return connBox(v,box);
+ if(sh.kind==="simon"){if(sh.wait){box.innerHTML=`<h2>👀 Watch…</h2>`;return}if(qSent){box.innerHTML=`<h2>Sent ✓</h2><p class="mine" style="font-size:26px">${[...qSent].map(c=>SM_C[+c]).join("")}</p>`;return}
+  box.innerHTML=`<h2>Repeat the sequence</h2><div style="font-size:28px;min-height:40px;letter-spacing:2px">${[...smIn].map(c=>SM_C[+c]).join("")||"<span style='opacity:.4;font-size:16px'>Tap the colours in order</span>"}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0">${SM_C.map((c,k)=>`<button class="chip" data-sm="${k}" style="font-size:40px;padding:6px 0">${c}</button>`).join("")}</div><div style="display:flex;gap:8px"><button class="btn" id="smU" style="flex:1">↩ Undo</button><button class="btn ok" id="qGo" style="flex:2" ${smIn.length===sh.n?"":"disabled"}>Send (${smIn.length}/${sh.n})</button></div>`;
+  box.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{if(smIn.length<sh.n){smIn+=b.dataset.sm;qInput(V,box)}});box.querySelector('#smU').onclick=()=>{smIn=smIn.slice(0,-1);qInput(V,box)};
+  box.querySelector('#qGo').onclick=()=>{if(smIn.length!==sh.n)return;qSent=smIn;sendAuto(smIn);qInput(V,box)};return}
  if(sh.kind==="ex"){if(sh.wait){box.innerHTML=`<h2>👀 Watch the steps…</h2>`;return}const el0=box.querySelector('#exIn'),cur=el0?el0.value:"",fo=document.activeElement&&document.activeElement.id==="exIn";
   box.innerHTML=`<h2>The answer is…</h2><div class="row"><input type="text" id="exIn" inputmode="numeric" maxlength="7" placeholder="Number" autocomplete="off"><button class="btn ok" id="qGo">${qSent?"Change":"Send"}</button></div><p class="mine">${qSent?`Sent: ${esc(qSent)} ✓`:""}</p>`;
   const el=box.querySelector('#exIn');el.value=cur;if(fo)el.focus();const go=()=>{const x=el.value.replace(/[^\d-]/g,"");if(!x)return;qSent=x;sendAuto(x);el.value="";qInput(V,box)};box.querySelector('#qGo').onclick=go;el.onkeydown=e=>{if(e.key==="Enter")go()};return}
@@ -2651,7 +2669,7 @@ function qInput(v,box){const sh=v.show||{},key=v.mode+v.round+(sh.stage||"");if(
   const go=()=>{const x=box.querySelector('#qLi').value.trim();if(!x)return;if(!qLst.some(y=>y.toLowerCase()===x.toLowerCase()))qLst.push(x);sendAuto(qLst.slice());box.querySelector('#qLi').value="";qInput(V,box)};
   box.querySelector('#qGo').onclick=go;box.querySelector('#qLi').onkeydown=e=>{if(e.key==="Enter")go()};box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{qLst.splice(+b.dataset.rm,1);sendAuto(qLst.slice());qInput(V,box)});return}
  if(sh.kind==="mc"&&sh.wait){box.innerHTML=`<h2>${sh.type==="surv"?"👀 Memorise the grid…":"Get ready…"}</h2>`;return}
- if(sh.kind==="mc"){box.innerHTML=`<h2>${qSel>=0?"Locked in ✓":sh.type==="hilo"?"Your pick":"Pick the answer"}</h2><div class="qopts${sh.opts.length===2||sh.type==="twist"?" two":""}"${sh.type==="surv"&&sh.opts.length>4?' style="grid-template-columns:repeat(4,1fr)"':""}>${sh.opts.map((o,k)=>`<button class="qo${qSel===k?" on":""}" data-q="${k}"${sh.type==="surv"?' style="font-size:30px;padding:8px 0"':""} ${qSel>=0?"disabled":""}>${esc(o)}</button>`).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
+ if(sh.kind==="mc"){box.innerHTML=`<h2>${qSel>=0?"Locked in ✓":sh.type==="hilo"?"Your pick":"Pick the answer"}</h2><div class="qopts${sh.opts.length===2||sh.type==="twist"?" two":""}"${sh.type==="surv"&&sh.opts.length>4?' style="grid-template-columns:repeat(4,1fr)"':sh.type==="oddemo"?' style="grid-template-columns:repeat(6,1fr);gap:4px"':sh.type==="sudoku"?' style="grid-template-columns:repeat(6,1fr)"':sh.type==="rotate"?' style="grid-template-columns:repeat(4,1fr)"':""}>${sh.opts.map((o,k)=>`<button class="qo${qSel===k?" on":""}" data-q="${k}"${sh.type==="surv"?' style="font-size:30px;padding:8px 0"':sh.type==="oddemo"?' style="font-size:26px;padding:4px 0;min-height:0"':""} ${qSel>=0?"disabled":""}>${esc(o)}</button>`).join("")}</div>${qSel>=0?`<p class="mine">Waiting for the others…</p>`:""}`;
   box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(qSel>=0)return;qSel=+b.dataset.q;sendAuto(qSel);qInput(V,box)});return}
  if(sh.kind==="num"){const cur=box.querySelector('#qNum')?box.querySelector('#qNum').value:"",fo=document.activeElement&&document.activeElement.id==="qNum";
   box.innerHTML=`<h2>Your guess</h2><div class="row"><input type="text" inputmode="numeric" id="qNum" placeholder="e.g. 650"><b>km</b><button class="btn ok" id="qGo">${qSent?"Update":"Lock in"}</button></div><p class="mine">${qSent?`Locked in: ${esc(qSent)} km ✓ You can change it until time runs out.`:"Numbers only."}</p>`;
@@ -2785,7 +2803,7 @@ function connBox(v,box){const sh=v.show||{},key=v.round+":"+v.mode;if(key!==cxKe
  box.querySelector('#cxGo').onclick=()=>{if(cxSel.length!==4)return;sendAuto({pick:cxSel.slice()})}}
 
 // ===== Connect Four, Ultimate Tic-Tac-Toe, Battleship, Uno =====
-const B2=m=>["c4","uttt","bship","uno","hex","blk","ct","kb"].includes(m);
+const B2=m=>["c4","uttt","bship","uno","hex","blk","ct","kb","ldice"].includes(m);
 let bsSecCache={},bsTgt=null,unoWild=null;
 function bsPub(bs){if(!bs||!(bs.sec||bs.deck))return bs;const o={...bs};delete o.sec;delete o.deck;return o}
 function bsSendSecrets(){const bs=H.bs;if(!bs||!bs.sec)return;for(const id in bs.sec){const s=JSON.stringify(bs.sec[id]);if(bsSecCache[id]===s)continue;bsSecCache[id]=s;const m={round:H.round,b:bs.sec[id]};pub("/x/"+id,m,true);if(id===me.id)secret=m}}
@@ -2797,6 +2815,7 @@ function makeBoard2(bs){const n=bs.order.length;bsSecCache={};
  if(H.mode==="blk")bkInit(bs);
  if(H.mode==="ct")ctInit(bs);
  if(H.mode==="kb")kbInit(bs);
+ if(H.mode==="ldice")ldInit(bs);
  if(H.mode==="bship"){bs.N=8;bs.shots={};bs.sunk={};bs.out={};bs.outs=[];bs.sec={};bs.left={};
   bs.order.forEach(id=>{bs.shots[id]={};bs.sunk[id]=[];const ships=bsPlace(8,[4,3,3,2,2]);bs.sec[id]={ships};bs.left[id]=ships.length})}
  if(H.mode==="uno"){const C="rgby",d=[];for(const c of C){d.push(c+"0");for(let k=1;k<=9;k++)d.push(c+k,c+k);for(const s of"SRD")d.push(c+s,c+s)}for(let k=0;k<4;k++)d.push("W","W4");
@@ -2812,6 +2831,7 @@ function board2Input(bs,id,v){const si=bs.turn,nm=nameOf(id);
  if(H.mode==="blk")return bkInput(bs,id,v);
  if(H.mode==="ct")return ctInput(bs,id,v);
  if(H.mode==="kb")return kbInput(bs,id,v);
+ if(H.mode==="ldice")return ldInput(bs,id,v);
  if(H.mode==="hex"){const i=+v.cell;if(!(i>=0&&i<HXN*HXN)||bs.hx[i]>=0)return;bs.hx[i]=si;bs.lastC=i;if(hexWin(bs,si)){bLog(bs,`🏆 ${nm} connected their two sides!`);bs.ranks=[id,...bs.order.filter(o=>o!==id)];return finishBoard()}bLog(bs,`${nm} placed a stone`);b2Next(bs);return publish()}
  if(H.mode==="c4"){const col=+v.col;if(!(col>=0&&col<bs.W))return;let r=-1;for(let k=bs.Hh-1;k>=0;k--)if(bs.g[k*bs.W+col]<0){r=k;break}if(r<0)return;
   const i=r*bs.W+col;bs.g[i]=si;bs.lastC=i;bs.last={id};
@@ -2852,7 +2872,7 @@ function unoCard(c,attrs,big,cls){const col=UNOC[c[0]==="W"?"W":c[0]],v=c==="W"?
  return `<div class="uc${big?" big":""} ${cls||""}" style="background:${col}" ${attrs||""}><span>${v}</span></div>`}
 function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];if(!bs){app.innerHTML="";hostPanel();return}
  const nm=id=>{const p=v.players.find(x=>x.id===id);return p?p.name:"?"},cur=bs.order[bs.turn],mine=cur===me.id&&!bs.done&&v.phase==="clue",msi=bs.order.indexOf(me.id),my=secret&&secret.round===v.round?secret.b:null;
- const extra=(id,i)=>v.mode==="ct"?(bs.out[id]?" · off the case":` · ${bs.cnt[id]} cards`):v.mode==="kb"?` · 🏠${bs.left[id]}`:v.mode==="blk"?` · 🧱${bs.wl[id]}`:v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
+ const extra=(id,i)=>v.mode==="ct"?(bs.out[id]?" · off the case":` · ${bs.cnt[id]} cards`):v.mode==="ldice"?` · 🎲${bs.dice[id]}`:v.mode==="kb"?` · 🏠${bs.left[id]}`:v.mode==="blk"?` · 🧱${bs.wl[id]}`:v.mode==="uno"?` · ${bs.cnt[id]} 🃏`:v.mode==="bship"?(bs.out[id]?" · sunk ☠️":` · ${bs.left[id]} ships`):v.mode==="uttt"?` · ${i===0?"✕":"◯"}`:"";
  const legend=`<div class="seats">${bs.order.map((id,i)=>`<span class="seat${i===bs.turn&&!bs.done?" on":""}"><i style="background:${SEATC[i]}"></i>${esc(nm(id))}${id===me.id?" (you)":""}${extra(id,i)}</span>`).join("")}</div>`;
  let main="",ctl="";
  if(v.mode==="c4"){const W=bs.W,Hh=bs.Hh,S=60;let g=`<rect width="${W*S}" height="${Hh*S}" rx="14" fill="#1c3faa"/>`;
@@ -2871,6 +2891,7 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
  if(v.mode==="ct"){const R=ctRender(v,bs,mine,nm);main=R.main;ctl=R.ctl}
  if(v.mode==="blk"){if(!mine){bkMode="move";bkSel=null}const R=bkRender(v,bs,mine,nm);main=R.main;ctl=R.ctl+`<p class="hint" style="font-size:13px">Race your pawn to the edge marked in your colour. Each turn: move one square, or place a wall to block others. Walls can never fully trap anyone.</p>`}
  if(v.mode==="kb"){const R=kbRender(v,bs,mine,nm);main=R.main;ctl=R.ctl}
+ if(v.mode==="ldice"){const R=ldRender(v,bs,mine,nm);main=R.main;ctl=R.ctl}
  if(v.mode==="hex"){main=hexSVG(bs,mine);ctl=(mine?`<p class="turn">Your turn: place a stone</p>`:msi>1?`<p class="hint">2-player game. You're watching!</p>`:"")+`<p class="hint" style="font-size:13px"><b style="color:${SEATC[0]}">${esc(nm(bs.order[0]))}</b> connects top ↔ bottom · <b style="color:${SEATC[1]}">${esc(nm(bs.order[1]||""))}</b> connects left ↔ right. First unbroken chain wins!</p>`}
  if(v.mode==="bship"){const N=bs.N,grid=(tid,mineG)=>{let h=`<div class="bsg" style="grid-template-columns:repeat(${N},1fr)">`;const shots=bs.shots[tid]||{},sunk=(bs.sunk[tid]||[]).flat(),myShips=mineG&&my?my.ships.flat():[];
    for(let c=0;c<N*N;c++){const s=shots[c],sk=sunk.includes(c),own=myShips.includes(c),can=!mineG&&mine&&!s&&!bs.out[tid];h+=`<span class="${s==="h"?"hit":s==="m"?"miss":""}${sk?" sunk":""}${own?" ship":""}${can?" can":""}" ${can?`data-bd="F:${tid}:${c}"`:""}>${s==="h"?(sk?"☠":"✸"):s==="m"?"•":""}</span>`}return h+`</div>`};
@@ -2890,6 +2911,7 @@ function renderBoard2(v){guessBox.hidden=true;const bs=v.board,m=MODES[v.mode];i
   if(k==="CS"){sendBoard({show:x.replace("_",":")});return}if(k==="CP"){ctSel[x]=ctSel[x]===+y?-1:+y;ctArm=false;renderBoard2(V);return}if(k==="CX"){const c=x+":"+y;ctNotes[c]=!ctNotes[c];renderBoard2(V);return}
   if(k==="CL"){if(x==="o"){ctLabPick=true;renderBoard2(V)}else if(x==="x"){ctLabPick=false;renderBoard2(V)}else{ctLabPick=false;sendBoard({lab:x})}return}
   if(k==="CG"){if(x==="s")sendBoard({sug:{...ctSel}});else if(x==="e")sendBoard({end:1});else if(x==="a"){if(!ctArm){ctArm=true;renderBoard2(V)}else{ctArm=false;sendBoard({acc:{...ctSel}})}}return}
+  if(k==="LD"){if(x==="q-")ldQ=Math.max(1,ldQ-1);else if(x==="q+")ldQ++;else if(x[0]==="f")ldF=+x.slice(1);else if(x==="bid"){if(ldF)sendBoard({bid:{q:ldQ,f:ldF}});return}else if(x==="call"){sendBoard({call:1});return}renderBoard2(V);return}
   if(k==="BM"){bkSel=null;sendBoard({mv:[+x,+y]});return}if(k==="BX"){bkMode=x;bkSel=null;renderBoard2(V);return}if(k==="BA"){bkSel={r:+x,c:+y};renderBoard2(V);return}
   if(k==="BW"){if(!bkSel)return;const w={r:bkSel.r,c:bkSel.c,o:x};bkSel=null;bkMode="move";sendBoard({wall:w});return}
   if(k==="K")sendBoard({col:+x});else if(k==="U")sendBoard({cell:+x});else if(k==="F")sendBoard({t:x,c:+y});else if(k==="G"){bsTgt=x;renderBoard2(V)}
@@ -3475,6 +3497,66 @@ function makeQ8(){const m=H.mode,ids=H.order.filter(id=>H.players[id]);
  if(m==="bomb")return bdMake(ids);
  if(m==="ttl")return ttMake(ids);
  return null}
+
+// ===== Batch 3: Liar's Dice (board), Odd Emoji, Simon Memory, Riddles, Mini Sudoku, Mental Rotation =====
+// --- Odd Emoji ---
+const OE_P=[["😀","😃"],["😄","😁"],["😗","😙"],["😟","😕"],["😐","😑"],["🙂","😊"],["🕐","🕑"],["🕒","🕓"],["📕","📙"],["🟥","🟧"],["🐁","🐀"],["🌗","🌓"],["😮","😯"],["😚","😙"],["🔵","🟣"],["🍏","🍐"]];
+function oeMake(){const[a,b]=shuf(rpick(OE_P).slice()),N=36,k=Math.floor(Math.random()*N),opts=Array(N).fill(a);opts[k]=b;return{show:{kind:"mc",type:"oddemo",opts},ans:{k,why:`Row ${Math.floor(k/6)+1}, spot ${k%6+1}: ${b} among the ${a}s.`}}}
+// --- Simon Memory ---
+const SM_C=["🟥","🟦","🟨","🟩"];
+function smMake(){const n=Math.min(10,4+Math.floor((H.round-1)/1)),seq=Array.from({length:n},()=>Math.floor(Math.random()*4)),z={seq,show:{kind:"simon",type:"simon",wait:1,i:-1,n},ans:{seq:seq.join("")}};
+ const go=i=>{if(H.puz!==z||H.phase!=="clue")return;if(i<n){z.show={kind:"simon",type:"simon",wait:1,i,n,c:seq[i]};publish();setTimeout(()=>{if(H.puz!==z)return;z.show={kind:"simon",type:"simon",wait:1,i,n,c:-1};publish();setTimeout(()=>go(i+1),250)},900)}else{z.show={kind:"simon",type:"simon",wait:0,n};H.endAt=Date.now()+25000;publish()}};
+ setTimeout(()=>go(0),1200);return z}
+// --- Riddles ---
+const RID=[["What has keys but can't open locks?","A piano",["A map","A door","A diary"]],["What has hands but can't clap?","A clock",["A glove","A statue","A robot"]],["What gets wetter the more it dries?","A towel",["A sponge","Soap","Rain"]],["What has a neck but no head?","A bottle",["A lamp","A sock","A spoon"]],
+["What can you catch but not throw?","A cold",["A ball","A frisbee","A stone"]],["What has many teeth but can't bite?","A comb",["A shark","A dog","A crocodile"]],["What goes up but never comes down?","Your age",["A balloon","A kite","A lift"]],["What has one eye but can't see?","A needle",["A camera","An owl","A pirate"]],
+["What has legs but doesn't walk?","A table",["A spider","A horse","A kangaroo"]],["The more you take, the more you leave behind. What are they?","Footsteps",["Photos","Breaths","Coins"]],["What is full of holes but still holds water?","A sponge",["A net","A sieve","A basket"]],["What can travel around the world while staying in a corner?","A stamp",["A plane","A globe","A spider"]],
+["What has a head and a tail but no body?","A coin",["A snake","A kite","A fish"]],["What belongs to you, but other people use it more than you do?","Your name",["Your phone","Your car","Your money"]],["What runs but never walks, and has a mouth but never talks?","A river",["A clock","A car","A fridge"]],["What has words but never speaks?","A book",["A parrot","A radio","A phone"]],
+["What can you break without touching it?","A promise",["A glass","A record","An egg"]],["I'm tall when I'm young and short when I'm old. What am I?","A candle",["A tree","A person","A building"]],["Which month has 28 days?","All of them",["February","None","Only in leap years"]],["What comes once in a minute, twice in a moment, but never in a thousand years?","The letter M",["A second","A blink","Midnight"]],
+["What is always in front of you but can't be seen?","The future",["Air","Your nose","Light"]],["What goes through cities and fields but never moves?","A road",["A river","A train","The wind"]],["What has 13 hearts but no other organs?","A deck of cards",["A hospital","A hydra","An octopus"]],["Forward I'm heavy, backward I'm not. What am I?","Ton",["Rock","Weight","Lead"]],
+["What has a thumb and four fingers but isn't alive?","A glove",["A hand","A statue","A robot"]],["Which building has the most stories?","A library",["A skyscraper","A hotel","A mall"]],["What gets bigger the more you take away from it?","A hole",["A debt","A balloon","A shadow"]],["If you have me, you want to share me. If you share me, you don't have me. What am I?","A secret",["Money","Food","A joke"]],
+["What can't talk but replies when spoken to?","An echo",["A parrot","A phone","A mirror"]],["What has cities but no houses, and rivers but no water?","A map",["A desert","A photo","A dream"]],["What is so fragile that saying its name breaks it?","Silence",["Glass","Ice","A promise"]],["Which is heavier: a kilo of feathers or a kilo of bricks?","They weigh the same",["The bricks","The feathers","It depends on the weather"]],
+["A rooster lays an egg on the very top of a roof. Which way does it roll?","Roosters don't lay eggs",["Left","Right","Down the steeper side"]],["What do you throw out when you want to use it, and take in when you're done?","An anchor",["A net","A ball","A fishing line"]],["I shave every day, but my beard stays the same. Who am I?","A barber",["A monk","A lumberjack","A mirror"]],["What can you hold in your left hand but not in your right?","Your right elbow",["A pen","Your phone","A ball"]],
+["Which word is spelled wrong in every dictionary?","Wrong",["Dictionary","Misspelled","Error"]],["What has an eye but never cries, even in a storm?","A hurricane",["A potato","A needle","A peacock feather"]],["What can run but never gets tired, and has a bed but never sleeps?","A river",["A clock","A train","A patient"]],["The person who makes it sells it. The person who buys it never uses it. The person who uses it never sees it. What is it?","A coffin",["A gift","A ticket","A key"]]];
+function rdMake(){const i=qPick("riddle",RID.map((x,i)=>i)),[q,a,w]=RID[i],opts=shuf([a,...w]);return{show:{kind:"mc",type:"riddle",q,opts},ans:{k:opts.indexOf(a),why:""}}}
+// --- Mini Sudoku 6x6 (boxes 2 rows x 3 cols) ---
+function sdOk(g,i,v){const r=Math.floor(i/6),c=i%6;for(let k=0;k<6;k++){if(g[r*6+k]===v||g[k*6+c]===v)return false}const br=r-r%2,bc=c-c%3;for(let a=0;a<2;a++)for(let b=0;b<3;b++)if(g[(br+a)*6+bc+b]===v)return false;return true}
+function sdFill(g){const i=g.indexOf(0);if(i<0)return true;for(const v of shuf([1,2,3,4,5,6])){if(sdOk(g,i,v)){g[i]=v;if(sdFill(g))return true;g[i]=0}}return false}
+function sdCount(g,lim){const i=g.indexOf(0);if(i<0)return 1;let n=0;for(let v=1;v<=6&&n<lim;v++){if(sdOk(g,i,v)){g[i]=v;n+=sdCount(g,lim-n);g[i]=0}}return n}
+function sdMake(){const sol=Array(36).fill(0);sdFill(sol);const g=sol.slice();for(const i of shuf([...Array(36).keys()])){const v=g[i];g[i]=0;if(sdCount(g.slice(),2)!==1)g[i]=v}
+ const blanks=g.map((x,i)=>x?-1:i).filter(i=>i>=0),star=rpick(blanks),opts=["1","2","3","4","5","6"];return{show:{kind:"mc",type:"sudoku",g,star,opts},ans:{k:sol[star]-1,why:"",sol}}}
+// --- Mental Rotation ---
+function rtRot(p){return p.map(([r,c])=>[c,3-r])}function rtMir(p){return p.map(([r,c])=>[r,3-c])}function rtKey(p){return p.map(([r,c])=>r*4+c).sort((a,b)=>a-b).join(",")}
+function rtMake(){for(let t=0;t<500;t++){const cells=shuf([...Array(16).keys()]).slice(0,6+Math.floor(Math.random()*2)).map(i=>[Math.floor(i/4),i%4]);const rots=[cells];for(let k=0;k<3;k++)rots.push(rtRot(rots[k]));
+  const rk=new Set(rots.map(rtKey));if(rk.size<4)continue;const m=rtMir(cells),mrots=[m];for(let k=0;k<3;k++)mrots.push(rtRot(mrots[k]));if(mrots.some(x=>rk.has(rtKey(x))))continue;
+  const right=rots[1+Math.floor(Math.random()*3)],wrong=shuf(mrots.slice()).slice(0,3),ord=shuf([right,...wrong]);return{show:{kind:"mc",type:"rotate",orig:cells.map(([r,c])=>r*4+c),choices:ord.map(p=>p.map(([r,c])=>r*4+c)),opts:["A","B","C","D"]},ans:{k:ord.indexOf(right),why:"The other three are mirror images: no amount of turning makes them match."}}}}
+function makeQ9(){const m=H.mode;if(m==="oddemo")return oeMake();if(m==="simon")return smMake();if(m==="riddle")return rdMake();if(m==="sudoku")return sdMake();if(m==="rotate")return rtMake();return null}
+
+// ===== Liar's Dice =====
+const LD_F=["","⚀","⚁","⚂","⚃","⚄","⚅"],LD_W=["","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+function ldBidTxt(b){return `${LD_W[b.q]||b.q} ${b.f}${b.q>1?"s":""}`}
+function ldRoll(bs){bs.sec={};bs.order.forEach(id=>{const n=bs.dice[id]||0;bs.sec[id]={d:Array.from({length:n},()=>1+Math.floor(Math.random()*6)).sort()}})}
+function ldInit(bs){bs.dice={};bs.out={};bs.outs=[];bs.order.forEach(id=>bs.dice[id]=5);bs.bid=null;bs.rev=null;ldRoll(bs)}
+function ldInput(bs,id,v){const total=Object.values(bs.dice).reduce((a,b)=>a+b,0);
+ if(v.bid){const q=+v.bid.q,f=+v.bid.f;if(!(q>=1&&q<=total&&f>=1&&f<=6))return;if(bs.bid&&!(q>bs.bid.q||(q===bs.bid.q&&f>bs.bid.f)))return;bs.bid={q,f,by:id};bs.rev=null;bLog(bs,`${nameOf(id)} bids ${ldBidTxt(bs.bid)}`);b2Next(bs);return publish()}
+ if(v.call&&bs.bid){const b=bs.bid,all={};let cnt=0;bs.order.forEach(o=>{all[o]=(bs.sec[o]||{}).d||[];cnt+=all[o].filter(x=>x===b.f).length});
+  const loser=cnt>=b.q?id:b.by;bs.dice[loser]--;bs.rev={all,b,cnt,caller:id,loser};bLog(bs,`${nameOf(id)} called LIAR on ${ldBidTxt(b)}: there were ${cnt}. ${nameOf(loser)} loses a die.`);
+  if(bs.dice[loser]<=0){bs.out[loser]=1;bs.outs.push(loser);bLog(bs,`${nameOf(loser)} is out!`)}
+  const alive=bs.order.filter(o=>!bs.out[o]);if(alive.length<=1){bs.ranks=[alive[0],...bs.outs.slice().reverse()];bLog(bs,`🏆 ${nameOf(alive[0])} wins Liar's Dice!`);return finishBoard()}
+  bs.bid=null;ldRoll(bs);const li=bs.order.indexOf(loser);bs.turn=li;if(bs.out[loser])b2Next(bs);return publish()}}
+function ldRender(v,bs,mine,nm){const S=secret&&secret.round===v.round&&secret.b?secret.b:null,my=S?S.d:[],total=Object.values(bs.dice).reduce((a,b)=>a+b,0),b=bs.bid;
+ const die=(f,big)=>`<span style="display:inline-block;font-size:${big?46:26}px;line-height:1;margin:0 2px">${LD_F[f]}</span>`;
+ let main=`<div style="text-align:center;padding:6px 0"><div style="font-size:14px;opacity:.75">${total} dice on the table</div>${b?`<div class="big" style="font-size:clamp(22px,6vw,30px);margin:6px 0">${esc(nm(b.by))} bids <b>${ldBidTxt(b)}</b> ${die(b.f)}</div><div class="hint">“There are at least ${b.q} ${b.f}${b.q>1?"s":""} among all the dice.”</div>`:`<div class="big" style="font-size:22px;margin:8px 0">New round: first bid</div>`}`;
+ if(bs.rev){const r=bs.rev;main+=`<div style="margin:10px auto;max-width:460px;text-align:left;background:#0000000d;border-radius:12px;padding:10px"><b>${esc(nm(r.caller))} called LIAR on ${ldBidTxt(r.b)}</b> → there were <b>${r.cnt}</b>. ${esc(nm(r.loser))} loses a die.${Object.entries(r.all).map(([id,d])=>`<div style="margin-top:4px">${esc(nm(id))}: ${d.map(f=>`<span style="font-size:24px;${f===r.b.f?"color:#e03131;":"opacity:.5;"}">${LD_F[f]}</span>`).join("")}</div>`).join("")}</div>`}
+ main+=`<div style="margin-top:10px"><div style="font-size:13px;opacity:.75">Your dice (secret)</div>${my.length?my.map(f=>die(f,1)).join(""):"<i>No dice left</i>"}</div></div>`;
+ let ctl=`<ul class="plist">${bs.order.map((id,k)=>`<li><span><i class="dot" style="background:${SEATC[k]}"></i> ${esc(nm(id))}${bs.order[bs.turn]===id&&!bs.done?" ⬅️":""}</span><span>${bs.out[id]?"out":"🎲".repeat(bs.dice[id])}</span></li>`).join("")}</ul>`;
+ if(mine&&!bs.done){const bk=b?b.q+":"+b.f+":"+b.by:"none:"+total;if(ldKey!==bk){ldKey=bk;ldQ=b?(b.f<6?b.q:b.q+1):1;ldF=b?(b.f<6?b.f+1:1):(my.length?[1,2,3,4,5,6].sort((x,y)=>my.filter(d=>d===y).length-my.filter(d=>d===x).length)[0]:1)}if(b&&ldQ<b.q)ldQ=b.q;if(ldQ<1)ldQ=1;if(ldQ>total)ldQ=total;
+  const valid=ldF>0&&ldQ<=total&&(!b||ldQ>b.q||(ldQ===b.q&&ldF>b.f));
+  ctl=`<p class="turn">Your turn: raise the bid or call LIAR</p><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin:6px 0"><button class="chip" data-bd="LD:q-">−</button><b style="font-size:24px;min-width:34px;text-align:center">${ldQ}</b><button class="chip" data-bd="LD:q+">+</button><span>×</span></div><div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap">${[1,2,3,4,5,6].map(f=>`<button class="chip" data-bd="LD:f${f}" aria-pressed="${ldF===f}" style="font-size:30px;padding:2px 8px">${LD_F[f]}</button>`).join("")}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ok" data-bd="LD:bid" style="flex:1" ${valid?"":"disabled"}>Bid ${ldF?ldBidTxt({q:ldQ,f:ldF}):""}</button><button class="btn" data-bd="LD:call" style="flex:1;background:#e03131;color:#fff" ${b?"":"disabled"}>LIAR!</button></div>`+ctl}
+ else if(!bs.done)ctl=`<p class="turn">${esc(nm(bs.order[bs.turn]))} is thinking…</p>`+ctl;
+ ctl+=`<p class="hint" style="font-size:13px">Everyone sees only their own dice. Bid how many of a face are on the whole table: raise the count, or keep it and pick a higher face. Think it's a bluff? Call LIAR. If there are fewer than bid, the bidder loses a die; otherwise the caller does. Last player with dice wins.</p>`;
+ return{main,ctl}}
+let ldQ=1,ldF=0,ldKey="";
 
 function publishAuto(){const z=(H.phase==="clue"||H.phase==="reveal")?H.puz:null,players=H.order.filter(id=>H.players[id]).map(id=>({id,name:H.players[id].name,score:H.players[id].score}));
  const show=!z?null:QZ(H.mode)?qShow(z):H.mode==="chain"?chainShow(z):H.mode==="wbomb"?bombShow(z):H.mode==="timeline"?{items:z.items}:H.mode==="odd"?{opts:z.opts}
